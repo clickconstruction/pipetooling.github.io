@@ -47,12 +47,12 @@ export function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bi
       )
       const next = response as unknown as AstraBid | null
       if (!next?.decisions?.some(d => d.event === event && d.answer === text && d.by === bid.estimator_id)) {
-        fail('Could not confirm your answer. Refresh review to check for another reply or a change to the bid.')
+        fail('Could not confirm your answer. Select “Check for updates” to see if someone replied or the bid changed.')
         return
       }
       refresh()
     } catch (error) {
-      fail(formatErrorMessage(error, 'Could not confirm your answer.') + ' Refresh review before trying again.')
+      fail(formatErrorMessage(error, 'Could not confirm your answer.') + ' Check for updates before trying again.')
     } finally {
       setBusy(false)
     }
@@ -97,7 +97,7 @@ function Basis({ draft, bid, basis }: { draft: AstraDraft; bid: BidWithBuilder; 
         </span>
         <span className="rr-price">
           {estimate ? <><small>Comparison total</small><Money amount={estimate.total} /></>
-            : priced.length ? <><small>Priced fixture subtotal</small><Money amount={priced.reduce((sum, x) => sum + (x.amount ?? 0), 0)} /></>
+            : priced.length ? <><small>Astra’s fixture estimate</small><Money amount={priced.reduce((sum, x) => sum + (x.amount ?? 0), 0)} /></>
             : 'Unpriced'}
         </span>
       </summary>
@@ -127,12 +127,12 @@ function ContinueTakeoff({bid,view,refresh}: Pick<Props,'bid'|'view'|'refresh'>)
       const next=response as unknown as AstraBid|null
       if (next?.state !== 'queued' || !next.event || next.event===event || !next.checkpoint?.planDigest ||
           next.checkpoint.planDigest!==view.checkpoint?.planDigest) {
-        fail('Could not confirm the retry. Refresh review to check the current work.')
+        fail('Could not confirm the retry. Select “Check for updates” to see the latest work.')
         return
       }
       refresh()
     } catch(e) {
-      fail(formatErrorMessage(e,'Could not confirm the retry.')+' Refresh review before trying again.')
+      fail(formatErrorMessage(e,'Could not confirm the retry.')+' Check for updates before trying again.')
     } finally {
       pending(false)
     }

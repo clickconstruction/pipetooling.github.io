@@ -212,7 +212,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>
           </section> : <>
         {wayShown && way?.current==='blind' && way.choices.includes('beside') && state.kind==='queued' && input.serviceTypeName?.toLowerCase()==='plumbing' &&
-          <button type="button" style={btn(true)} onClick={()=>onPickWay?.(bid,'beside')}>Choose Beside me to request a count</button>}
+          <button type="button" style={btn(true)} onClick={()=>onPickWay?.(bid,'beside')}>Choose “Show me Astra’s suggestions” to request a count</button>}
         {robotSteps && stage && !stage.void ? (
           <RobotStageStrip
             steps={robotSteps}
@@ -313,7 +313,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           ) : null}
           {canLeave && !wayShown && onLeaveToMe ? (
             <button type="button" onClick={() => onLeaveToMe(bid)} style={btn(false)} title="Takes the bid off the robots. The robot stops within five minutes and sets its copy aside.">
-              Leave this one to me
+              I’ll bid it myself
             </button>
           ) : null}
           {state.kind === 'queued' || state.kind === 'working' ? (
@@ -331,7 +331,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
         </>}
         {!astra.view?.visibility && !astra.view?.closed && (!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
           {canLeave && !wayShown ? (
-            <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
+            <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>“I’ll bid it myself” turns off robot work for this bid. The robot stops within five minutes.</p>
           ) : null}
           {wayShown && way ? (
             <div data-testid="robot-status-way" style={{ width: '100%', display: 'grid', gap: '0.45rem' }}>

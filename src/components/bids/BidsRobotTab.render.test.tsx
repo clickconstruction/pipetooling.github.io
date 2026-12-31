@@ -50,7 +50,7 @@ it('reads status alone, edits two independent drafts and drops both on a bid swi
   fireEvent.click(screen.getByText('Add to supplier draft'))
   expect(draft.value).toContain('Sink · 2 ea')
   expect(draft.value).not.toMatch(/edited|999|conflicts/)
-  fireEvent.click(screen.getByText(/RFI •/))
+  fireEvent.click(screen.getByText(/Question for the GC \(RFI\) •/))
   expect(draft.value).toBe('edited')
   expect(rpc.mock.calls).toEqual([['astra_bid', { p_bid: '1', p_action: 'status' }]])
   rerender(<BidsRobotTab {...props} bid={{ ...bid, id: '2' }} />)
@@ -74,17 +74,17 @@ it('keeps a short internal brief, removes answered points and separates response
   rpc.mockResolvedValue({ data: { state: 'review', result }, error: null })
   render(<BidsRobotTab {...props} questions={['P1 scope?', 'P2 scope?', 'P3 code scope?']} />)
   await screen.findByText('Needs code review')
-  for (let i = 0; i < 3; i++) fireEvent.click(screen.getAllByText('Add to call')[0]!)
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getAllByText('Add to call notes')[0]!)
   expect(screen.getByText('Call brief · 3 of 3')).toBeTruthy()
-  expect((screen.getByText('Add to call') as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByText('Add to call notes') as HTMLButtonElement).disabled).toBe(true)
   fireEvent.change(screen.getAllByLabelText(/Who replied/)[0]!, { target: { value: 'Private response' } })
   fireEvent.click(screen.getAllByText('Already answered')[0]!)
   expect(screen.getByText('Call brief · 2 of 3')).toBeTruthy()
   expect((screen.getByLabelText('RFI draft') as HTMLTextAreaElement).value).toBe('')
-  fireEvent.click(screen.getByText('Supplier'))
+  fireEvent.click(screen.getByText('Request supplier prices'))
   expect((screen.getByLabelText('Supplier draft') as HTMLTextAreaElement).value).toBe('')
   fireEvent.click(screen.getByText('Reopen question'))
-  expect(screen.getAllByText('Add to call')).toHaveLength(2)
+  expect(screen.getAllByText('Add to call notes')).toHaveLength(2)
 })
 
 it('shows setup for absent work and unknown status on a failed refresh', async () => {
@@ -93,7 +93,7 @@ it('shows setup for absent work and unknown status on a failed refresh', async (
     .mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'Denied' } })
   render(<BidsRobotTab {...props} />)
   await screen.findByText(/Add the current plans link/)
-  fireEvent.click(screen.getByText('Refresh review'))
+  fireEvent.click(screen.getByText('Check for updates'))
   expect((await screen.findByRole('alert')).textContent).toContain('Status unknown')
   expect(screen.queryByText(/Check the following/)).toBeNull()
 })
@@ -133,7 +133,7 @@ it('pairs the saved basis with one answer and reads back the server record after
   })
   const { unmount } = render(<BidsRobotTab {...props} />)
   const field = await screen.findByLabelText('Your decision for review')
-  expect(screen.getByText(/Priced fixture subtotal/).parentElement?.textContent).toContain('24')
+  expect(screen.getByText(/Astra’s fixture estimate/).parentElement?.textContent).toContain('24')
   expect(screen.getByLabelText('Saved work').textContent).toContain('1 of 2 lines priced')
   expect(screen.getAllByText(/PDF page 1/).length).toBeGreaterThan(0)
   fireEvent.change(field, { target: { value: ' Base only ' } })
@@ -201,12 +201,12 @@ it('restores the last decision on return, compares saved work and rejects a stal
   await screen.findByText('Since your last visit')
   expect(screen.getAllByText(/Addendum 02/).length).toBeGreaterThan(0)
   expect(screen.getByText(/4 ea/)).toBeTruthy()
-  expect(screen.queryByText('Add to RFI')).toBeNull()
+  expect(screen.queryByText('Add to RFI draft')).toBeNull()
   conflict = true
   fireEvent.click(screen.getByText('Reopen question'))
   await screen.findByText(/Another tab or the estimate may have changed/)
   expect(history).toHaveLength(1)
-  expect(screen.queryByText('Add to RFI')).toBeNull()
+  expect(screen.queryByText('Add to RFI draft')).toBeNull()
 })
 
 it('restores a bookmark, line response and private wording by choice without leaking the reply', async () => {
@@ -230,7 +230,7 @@ it('restores a bookmark, line response and private wording by choice without lea
   expect(screen.getByText('Plan conflicts').closest('details')?.open).toBe(true)
   fireEvent.click(await screen.findByText('Bookmark this note'))
   await screen.findByText('Remove bookmark')
-  fireEvent.click(screen.getByText('Takeoff evidence'))
+  fireEvent.click(screen.getByText('Where the counts came from'))
   fireEvent.click(screen.getByText('Check quantity, price and scope'))
   fireEvent.click(screen.getByText('Record a call about this line'))
   fireEvent.change(screen.getByLabelText('Who replied, when and what did you decide?'),{target:{value:'Internal estimate $321'}})
@@ -245,13 +245,13 @@ it('restores a bookmark, line response and private wording by choice without lea
   expect(screen.getByText('Plan conflicts').closest('details')?.open).toBe(true)
   expect((screen.getByLabelText('Who replied, when and what did you decide?') as HTMLTextAreaElement).value).toContain('321')
   fireEvent.click(screen.getByText('Draft a request'))
-  fireEvent.click(screen.getByText('Supplier'))
+  fireEvent.click(screen.getByText('Request supplier prices'))
   const box=screen.getByLabelText('Supplier draft') as HTMLTextAreaElement
   expect(box.value).toBe('')
   fireEvent.click(screen.getByText('Load saved wording'))
   expect(box.value).toContain('Sink')
   expect(box.value).not.toMatch(/321|Internal|999/)
-  expect((screen.getByText('RFI') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('false')
+  expect((screen.getByText('Question for the GC (RFI)') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('false')
 })
 
 it('never opens the history channel for a blind response even with a stray review key',async()=>{
@@ -292,7 +292,7 @@ it.each([['v','beside',true],['older','beside',false],['v','end',false]])(
   },
 )
 
-it('follows the saved count ref in Takeoff evidence after pricing reorders and renames fixtures', async () => {
+it('follows the saved count ref in Where the counts came from after pricing reorders and renames fixtures', async () => {
   const first = { ...result.lines[0], links: [{ role: 'description', page: 3, source: 'P6 sink' }] }
   const second = { ...first, name: 'Lav', links: [{ role: 'installation', page: 2, source: 'P5 L1' }] }
   const row = { qty: 2, unit: 'ea', section: 'fixture', page: 1, amount: 1, source: 'P1', method: 'counted', match: 'direct' }
@@ -300,7 +300,7 @@ it('follows the saved count ref in Takeoff evidence after pricing reorders and r
     travel: 0, total: 2, basis: '', building: 2 }
   rpc.mockResolvedValue({ data: { state: 'review', result: { ...result, planDigest: 'a'.repeat(64), estimate, lines: [first,second] } } })
   render(<BidsRobotTab {...props} />)
-  await screen.findByText('Add to call')
+  await screen.findByText('Add to call notes')
   const articles = screen.getAllByRole('article')
   const lav = articles.find(a => a.textContent?.includes('Wall lav'))
   expect(lav?.textContent).toContain('Installation detail · PDF page 2 · P5 L1')
@@ -317,8 +317,8 @@ it('finds flagged counts by cost and keeps the internal cost check out of the di
   render(<BidsRobotTab {...props} />)
   fireEvent.click(await screen.findByText('Plan conflicts'))
   await screen.findByText('Count discrepancy')
-  fireEvent.click(screen.getByText('Takeoff evidence'))
-  const evidence = within(screen.getByRole('region', { name: 'Takeoff evidence' }))
+  fireEvent.click(screen.getByText('Where the counts came from'))
+  const evidence = within(screen.getByRole('region', { name: 'Where the counts came from' }))
   expect(evidence.getByText('Resolve before pricing', { selector: 'strong' })).toBeTruthy()
   fireEvent.click(evidence.getByRole('button', { name: 'Potential additional cost 1' }))
   expect(evidence.queryByText('Other fixture')).toBeNull()
@@ -329,7 +329,7 @@ it('finds flagged counts by cost and keeps the internal cost check out of the di
   fireEvent.change(search, { target: { value: '' } })
   fireEvent.click(screen.getByLabelText(/Flagged only/))
   expect(screen.getAllByRole('article').some(a => a.textContent?.includes('Other fixture'))).toBe(false)
-  fireEvent.click(screen.getByText('Add to RFI'))
+  fireEvent.click(screen.getByText('Add to RFI draft'))
   const draft = (screen.getByLabelText('RFI draft') as HTMLTextAreaElement).value
   expect(draft).toContain('P1')
   expect(draft).not.toContain('carrier')
@@ -340,9 +340,9 @@ it('groups bid tools, opens the cited counts from the next step and keeps drafts
   rpc.mockResolvedValue({ data: { state:'review', result:priced }, error:null })
   render(<BidsRobotTab {...props} bid={{ ...bid, plans_link:'https://example.org/drawing.pdf' }} />)
   const lead = within(screen.getByRole('region',{name:'Next step'}))
-  const next = await lead.findByRole('button',{name:'Review quantities and rates'})
+  const next = await lead.findByRole('button',{name:'Check 1 item and rates'})
   const tools = within(screen.getByRole('group',{name:'Tools for this bid'}))
-  expect(tools.getAllByRole('button').map(x=>x.textContent)).toEqual(['Robot status','Review plans','Refresh review'])
+  expect(tools.getAllByRole('button').map(x=>x.textContent)).toEqual(['Check Astra’s progress','Open linked plans','Check for updates'])
   const counts = screen.getByText('Saved fixture counts').closest('details')!
   const draft = screen.getByText('Draft a request').closest('details')!
   expect(counts.open || draft.open).toBe(false)
@@ -362,7 +362,7 @@ it('opens only flagged evidence and clears old search and room filters on a seco
   render(<BidsRobotTab {...props} />)
   const jump = await screen.findByText('Review flagged lines')
   fireEvent.click(jump)
-  const evidence = screen.getByRole('region',{name:'Takeoff evidence'})
+  const evidence = screen.getByRole('region',{name:'Where the counts came from'})
   expect(evidence.closest('details')?.open).toBe(true)
   expect(within(evidence).queryByText('Priced')).toBeNull()
   fireEvent.change(screen.getByLabelText('Find evidence'),{target:{value:'nowhere'}})

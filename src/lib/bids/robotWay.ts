@@ -23,7 +23,7 @@ export type RobotWay = (typeof ROBOT_WAYS)[number]
 export type RobotWayColumn = 'beside' | 'blind'
 
 /** The label over the three presses. */
-export const ROBOT_WAY_HEADING = 'Robots on this bid'
+export const ROBOT_WAY_HEADING = 'How do you want to estimate?'
 
 export type RobotWayWords = {
   /** The press's name, bold. */
@@ -36,17 +36,17 @@ export type RobotWayWords = {
 
 export const ROBOT_WAY_WORDS: Record<RobotWay, RobotWayWords> = {
   beside: {
-    name: 'Beside me',
+    name: 'Show me Astra’s suggestions',
     sentence: 'Assisted estimate. Check saved counts, prices and questions.',
-    means: 'You decide what goes in the bid. A bid you check is left out of the blind score.',
+    means: 'Only independent estimates count toward the blind score.',
   },
   blind: {
-    name: 'Blind',
+    name: 'Compare after I bid',
     sentence: 'Work on my own for a blind comparison.',
     means: 'Keep the draft out of sight until you send. A bid that had help stays out of the blind score.',
   },
   left: {
-    name: 'Leave this one to me',
+    name: 'I’ll bid it myself',
     sentence: 'No robot on this bid.',
     means: 'No robot. Nothing is scored. Let the robot back in from its status sheet.',
   },

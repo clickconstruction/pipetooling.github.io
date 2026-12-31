@@ -169,7 +169,7 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
               else mark(e.target.checked ? [...checked, n.text] : checked.filter((t) => t !== n.text))
             }}
           />{' '}
-          Checked
+          I read this note
         </label>
       </div>
       <p>
@@ -207,10 +207,10 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
           <div className="rr-row">
             {n.text!==activeQuestion&&<QuickRfi bidId={bidId} question={questionBody(n.text)} advice={questionAdvice(n.text)} seed={noteAsk(n)}/>}
             <button type="button" onClick={() => add('RFI', noteAsk(n))}>
-              <Plus size={15} /> Add to RFI
+              <Plus size={15} /> Add to RFI draft
             </button>
             <button type="button" aria-pressed={currentCall(n)} disabled={calls.length >= 3 && !currentCall(n)}
-              onClick={() => toggleCall(n)}>{currentCall(n) ? 'Remove from call' : 'Add to call'}</button>
+              onClick={() => toggleCall(n)}>{currentCall(n) ? 'Remove from call notes' : 'Add to call notes'}</button>
             <button type="button" onClick={() => changeSource(n, '')}>Already answered</button>
           </div>
         )}
@@ -273,7 +273,7 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
           )}
         </Fold>
         <Fold title="Impact fees" icon={Receipt}
-          info={<>{fees.length > 0 && <>References · <Value>{fees.length}</Value> · </>}Responsibility unconfirmed</>}>
+          info={<>{fees.length > 0 && <>References · <Value>{fees.length}</Value> · </>}Check whether fees apply and who pays.</>}>
           {fees.length ? (
             <>
               <small>Fee references in the review. An exclusion alone does not decide who pays.</small>
@@ -368,9 +368,9 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
           </Fold>
         )}
         {lines.length > 0 && (
-          <Fold title="Takeoff evidence" icon={FileSearch} panel={evidencePanel}
+          <Fold title="Where the counts came from" icon={FileSearch} panel={evidencePanel}
             info={<><Value>{lines.length}</Value> {lines.length === 1 ? 'line' : 'lines'}{flagged > 0 && <> · <Value>{flagged}</Value> flagged</>}</>}>
-            <section aria-label="Takeoff evidence">
+            <section aria-label="Where the counts came from">
               <div className="rr-row">
                 <input
                   type="search"
@@ -435,7 +435,7 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
         )}
       </div>
       <aside style={calls.length ? { position: 'static' } : undefined}>
-        <h3>Follow up</h3>
+        <h3>Draft a question</h3>
         {calls.length > 0 && (
           <section aria-label="Call brief" ref={brief} style={{ scrollMarginTop: '4rem' }}>
             <h3>Call brief · {calls.length} of 3</h3>
@@ -471,7 +471,7 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
                   say('')
                 }}
               >
-                {to}
+                {to === 'RFI' ? 'Question for the GC (RFI)' : 'Request supplier prices'}
                 {drafts[to] && ' •'}
               </button>
             ))}
@@ -495,7 +495,7 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
             placeholder={
               audience === 'RFI'
                 ? 'Add a question or type a clarification here.'
-                : 'Add items from Takeoff evidence or type a quote request.'
+                : 'Choose items under “Where the counts came from” or type a quote request.'
             }
             onChange={(e) => {
               edit({ ...drafts, [audience]: e.target.value })

@@ -29,7 +29,7 @@ Type a note, pause: **Saving…** then **Saved**. Blank the Project Name: *Requi
 - **Closing saves first.** Press **✕** or Escape a second after typing. The window saves that last change before it closes. If that save fails, the window stays open and says so. It offers {{button:blue|Retry}}, {{button:outline|Keep editing}} or **Close without saving**. Nothing is dropped quietly.
 - **A date saves when it is finished.** A due, estimated-start or plan date with its year half typed is not written. Half typed means `26` for 2026, or a pause part way through. The rest of the form saves. A line says the date was not saved. The bid keeps the date it had until you type the year in full.
 - **A new Bid Date Sent still asks.** Changing the sent date opens the confirm-sent checklist as before. The rest of the form keeps saving while you decide. The date is written once you confirm.
-- **New Bid is different.** A bid has to exist before it can save itself. So the New Bid form keeps its own button: {{button:blue|Create bid}} or {{button:gray|Create and open counts}}. Its **✕** still discards.
+- **New Bid is different.** A bid has to exist before it can save itself. So the New Bid form keeps its own button: {{button:blue|Save bid for later}} or {{button:gray|Start counting fixtures}}. Its **✕** still discards.
 
 :::example Where the window opens
 The window lives on the Bids page. Opening a bid preview from the Dashboard or global search still shows the standalone preview — its {{button:blue|Edit bid}} button jumps you into the window, landing on the Edit tab.

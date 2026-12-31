@@ -50,7 +50,7 @@ describe('BidFlowStrip — the full strip', () => {
     expect(screen.queryByText('Build')).toBeNull()
     // Every step is still there, on the first row now.
     expect(screen.getByText('Plans in Drive')).toBeTruthy()
-    expect(screen.getByText('Count & import')).toBeTruthy()
+    expect(screen.getByText('Enter fixture counts')).toBeTruthy()
   })
 })
 

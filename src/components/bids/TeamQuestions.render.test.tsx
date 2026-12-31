@@ -35,7 +35,7 @@ it('lists the open team question and routes it to the correct review', () => {
       select={select}
     />,
   )
-  fireEvent.click(screen.getByText('Team questions · 1'))
+  fireEvent.click(screen.getByText('1 open question across the team'))
   expect(screen.getByText('Which detail?')).toBeTruthy()
   expect(screen.queryByText('Not loaded')).toBeNull()
   expect(screen.getByText(/Cam · Due/)).toBeTruthy()

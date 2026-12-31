@@ -95,7 +95,7 @@ export function recapOf(row: RecapRow) {
       : !row.seen
         ? 'First review'
         : decisions.length
-          ? 'Your decisions'
+          ? 'See my last decision'
           : 'Last visit',
   }
 }

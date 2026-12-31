@@ -29,7 +29,7 @@ Base · 5 ea · 112.00 ft — + Break room · 1 ea · 48.50 ft. Takeoffs, Labor,
 
 ## Offer it on the letter
 
-On **Cover Letter**, under **In this cover letter**, each alternate has an **Offer** checkbox and ✎ its wording. The checkbox is on by default. With it on:
+On **Cover Letter**, under **What’s in this letter**, each alternate has an **Offer** checkbox and ✎ its wording. The checkbox is on by default. With it on:
 
 - the proposed amount is the **base**, the job without the alternate.
 - a block under it reads ***Alternates — priced in addition to the proposal above***. Its line reads *Alternate 1 — Break room: add $2,717 (with it, $13,241.00)*. The fixtures it covers sit on the next line.
@@ -47,4 +47,4 @@ You mark the bid **Won** from Edit Bid, or from a GC's packet on the Bid Board. 
 
 ## What the Bid Board shows
 
-**Mark sent today** stamps the base as the bid's value. The Bid Board shows the value with a small **+$2.7k alt** beside it. It is there as soon as the alternate is priced. It follows the price when you reprice. You hover it for each alternate's amount. A version priced *in lieu of* the proposal is a different thing. See [bid one project to multiple GCs](?g=bid-one-project-to-multiple-gcs). It keeps its own heading on the letter.
+**Record as sent today** stamps the base as the bid's value. The Bid Board shows the value with a small **+$2.7k alt** beside it. It is there as soon as the alternate is priced. It follows the price when you reprice. You hover it for each alternate's amount. A version priced *in lieu of* the proposal is a different thing. See [bid one project to multiple GCs](?g=bid-one-project-to-multiple-gcs). It keeps its own heading on the letter.

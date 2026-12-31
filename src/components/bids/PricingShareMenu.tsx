@@ -143,7 +143,7 @@ export function PricingShareMenu({
           {!status && (
             <>
               <Truck size={16} />
-              <span>Supplier quotes</span>
+              <span>Prices from suppliers</span>
             </>
           )}
         </PriceActionsMenu>

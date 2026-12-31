@@ -674,7 +674,7 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.8125rem' }} data-testid="labor-book-line">
-          <span style={{ color: 'var(--text-muted)' }}>Labor book</span>
+          <span style={{ color: 'var(--text-muted)' }}>Labor hours for reference</span>
           {p.appliedBookVersionId ? (
             <span>
               <b>{p.appliedBookName ?? 'the trade’s book'}</b>

@@ -4570,7 +4570,7 @@ SELECT * FROM master_shares WHERE viewing_master_id = auth.uid();
 
 ## Bid Board views (v2.9743)
 
-[AI mode](BIDS_SYSTEM.md#ai-mode) requires Bids, Counts and Pricing access.
+[Open bids](BIDS_SYSTEM.md#ai-mode) (AI mode) requires Bids, Counts and Pricing access.
 Dev, master technician, assistant, controller and estimator use their existing trade and bid permissions.
 The focused tabs retain their usual save permissions.
 Drawing access goes through the signed-in plan-fetch service.

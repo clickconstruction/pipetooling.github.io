@@ -2550,9 +2550,9 @@ export function BidsPricingTab({
             </div>
             {robotReview && <div className="eh-panel">
               <div className="eh-row">
-                <b>{robotReview.questions ? robotReview.questions+' open '+(robotReview.questions===1?'question':'questions') : 'Astra’s draft is ready'}</b>
-                <span>Your quantities stay in place until you decide.</span>
-                <button type="button" className="eh-toggle" onClick={robotReview.open}>Open Robot Review →</button>
+                <b>{robotReview.questions ? robotReview.questions+' open '+(robotReview.questions===1?'question':'questions') : 'Astra has suggestions to check.'}</b>
+                <span>Only the counts you choose go on your worksheet.</span>
+                <button type="button" className="eh-toggle" onClick={robotReview.open}>Check Astra’s suggestions →</button>
               </div>
             </div>}
             {/* v2.2376: the "?" card — the Workbench in four scannable lines; the tour and the

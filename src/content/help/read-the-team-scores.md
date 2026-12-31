@@ -67,7 +67,7 @@ The estimator hears it while the bid is still on the desk. The Pricing workbench
 {{chip:yellow|Can’t be scored}} Labor not estimated: 3 of 14 rows have hours. The cost has little or no labor in it, so this bid cannot be scored. Fill the hours on the Labor tab before it goes out.
 :::
 
-The same line stands at the top of **Share with a teammate**. It stands again under **Mark sent today** on the Cover Letter. That press keeps the bid's margin, so it is the last moment to fix the estimate. The line never stops a send.
+The same line stands at the top of **Share with a teammate**. It stands again under **Record as sent today** on the Cover Letter. That press keeps the bid's margin, so it is the last moment to fix the estimate. The line never stops a send.
 
 On the Bid Board, a priced bid that cannot be scored carries {{chip:yellow|Can’t be scored}} beside the GC. Hover it to read the reason. On a bid not sent yet, press the chip to open its Labor tab. A bid already sent keeps the margin it went out at, so its chip only says why.
 

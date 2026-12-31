@@ -234,19 +234,19 @@ function ScopedReview({
     message = bid.estimator_id
       ? 'Only the assigned estimator can open Astra’s review.'
       : 'Astra’s review is private until an estimator is assigned.'
-  else if (statusOpen) message = 'Close Robot status to refresh the review.'
+  else if (statusOpen) message = 'Close the progress window to check for updates.'
   else if (loading) message = 'Checking this bid…'
   else if (view) {
     message = astraMessage(view)
     if (view.state === 'ready' && !view.visibility)
       message = view.enabled
-        ? 'Open Robot status and choose Ask Astra to bid.'
-        : 'Check worker availability in Robot status.'
+        ? 'Select “Check Astra’s progress”, then “Ask Astra to bid”.'
+        : 'Select “Check Astra’s progress” to see if a worker is available.'
     if (blind)
       message =
         'Blind review. Questions and estimates stay private until released. ' +
         (view.state === 'review' || view.state === 'waiting' || view.state === 'approved'
-          ? 'Open Robot status to check progress.'
+          ? 'Select “Check Astra’s progress”.'
           : view.state === 'queued'
             ? 'In the queue.'
             : astraMessage(view))
@@ -254,10 +254,10 @@ function ScopedReview({
       message = 'Fixture counts saved. Takeoff paused. ' + astraMessage(view)
     else if (!result && ['review', 'approved', 'waiting'].includes(view.state))
       message = 'The result is unavailable. Check access and refresh.'
-  } else if (hidden) message = 'Blind review. Open Robot status to check progress.'
+  } else if (hidden) message = 'Blind review. Select “Check Astra’s progress”.'
   else if (legacyWork)
     message =
-      'This bid has other robot activity. Check Robot status for progress. An Astra review is unavailable here.'
+      'This bid has other robot activity. Open the progress window. An Astra review is unavailable here.'
   else if (steps.length) message = 'Check the following before requesting a robot bid.'
   const review = result || saved || open.length ? robotReview(
     draft ?? result, saved && result?.kind === 'question' ? [result.question, ...open] : open,
@@ -295,11 +295,11 @@ function ScopedReview({
   }
   const [primary, heading] = nextStep()
   const actions = [
-    { key: 'status', label: 'Robot status', icon: Activity, show: !restricted, run: status,
+    { key: 'status', label: 'Check Astra’s progress', icon: Activity, show: !restricted, run: status,
       hint: 'Check pickup, progress and options for this bid' },
-    { key: 'plans', label: 'Review plans', icon: Files, show: hasPlans, run: plans,
+    { key: 'plans', label: 'Open linked plans', icon: Files, show: hasPlans, run: plans,
       hint: 'Open the plans linked to this bid' },
-    { key: 'refresh', label: 'Refresh review', icon: RefreshCw, show: true, run: refresh,
+    { key: 'refresh', label: 'Check for updates', icon: RefreshCw, show: true, run: refresh,
       hint: 'Read the latest work and questions. Unsaved edits will clear.' },
     { key: 'questions', label: 'Review questions', icon: MessageCircleQuestion, show: open.length > 0, run: needs,
       hint: 'Open the other robot questions for this bid' },
@@ -318,7 +318,7 @@ function ScopedReview({
       <header className="rr-head rr-bar">
         <div className="rr-actions">
           <h2>{bid.project_name} {bid.bid_number != null && <small>Bid <Value>{bid.bid_number}</Value></small>}</h2>
-          {close && <button type="button" onClick={close}><ArrowLeftRight size={15} aria-hidden />Change bid</button>}
+          {close && <button type="button" onClick={close}><ArrowLeftRight size={15} aria-hidden />Choose another bid</button>}
         </div>
         <div className="rr-actions" role="group" aria-label="Tools for this bid">{tools(false)}</div>
       </header>
@@ -359,7 +359,7 @@ function ScopedReview({
               {tools(true)}
               {(primary === 'fixtures' || primary === 'estimate') && (
                 <button type="button" className="rr-primary" onClick={showBasis}>
-                  {primary === 'fixtures' ? 'Review quantities and rates' : 'Compare totals'} <ArrowDown size={16} aria-hidden />
+                  {primary === 'fixtures' ? `Check ${draft?.lines.length === 1 ? '1 item' : (draft?.lines.length ?? 0) + ' items'} and rates` : 'Compare totals'} <ArrowDown size={16} aria-hidden />
                 </button>
               )}
               {(primary === 'flags' || primary === 'conflicts') && (

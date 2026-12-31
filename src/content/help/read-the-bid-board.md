@@ -9,7 +9,7 @@ If you can switch views, the Bid Board opens in **Team board** the first time. T
 
 ## Check the robots
 
-In **Human**, the **Robots** row shows Astra’s status when available. **Available** means Astra checked in within three minutes and has no active or queued work. **Overdue** means more than three minutes have passed without an idle check and no turn is active. Check with the operator before relying on Astra.
+In **All boards**, the **Robots** row shows Astra’s status when available. **Available** means Astra checked in within three minutes and has no active or queued work. **Overdue** means more than three minutes have passed without an idle check and no turn is active. Check with the operator before relying on Astra.
 
 Open **Robots** to see the last check. On a phone, the **Robot Board** link is inside this row.
 
@@ -17,7 +17,7 @@ Press **Needs you** to open your request. If you have several, choose one from t
 
 ## Label a plumbing bid
 
-In **Human**, choose **Classic**. Under **Links** look for **Project type** and **Work**. A red **+ Type** or **+ Work** means that field still needs review. You can label a bid even when there is no known project value.
+In **All boards**, choose **Classic**. Under **Links** look for **Project type** and **Work**. A red **+ Type** or **+ Work** means that field still needs review. You can label a bid even when there is no known project value.
 
 Press either label to check the clues. A project name, plan or filing may suggest a choice. If the clues disagree, check the plans before choosing. A suggestion stays separate until you save it.
 
@@ -27,7 +27,7 @@ The assigned estimator, account manager or a developer can edit. Anyone with per
 
 ## Compare plumbing bids in Estimating Insights
 
-In **Human → Consolidated**, press the labels beside a builder to correct the project type and work. Use the type and work filters for a quick list. **Clear labels** removes those filters.
+In **All boards → Consolidated**, press the labels beside a builder to correct the project type and work. Use the type and work filters for a quick list. **Clear labels** removes those filters.
 Press the share under the bid price or **+ Project value** to expand a bid. The numerator is the current estimate or the submitted price. An agreed change after award stays separate.
 Use **Project value** to enter the whole project's reported amount, source and reference. Check the address and scope before verifying. A confirmed city match takes priority. Saving changes the shared comparison. The 3%, 4% and 5% buttons only preview prices.
 
@@ -37,8 +37,8 @@ Choose **Project types** for the sortable table or **Bid share** to compare pric
 
 ## See which bids need you
 
-Choose **AI mode** on the second row of the Bid Board. Open bids appear under the step that needs your attention or their due date.
-This device remembers the mode you choose. Your first visit opens in **Human**.
+Choose **Open bids** on the second row of the Bid Board. Open bids appear under the step that needs your attention or their due date.
+This device remembers the mode you choose. Your first visit opens in **All boards**.
 **Needs your attention** comes first. It holds each bid where the robot has a question or cannot start. It also holds work that waits for your check. A line on the bid says why.
 
 Each bid shows its GC, its address and its amount. It also says how late it is, such as **45 days past due** in red.
@@ -59,16 +59,16 @@ Press **Retry** in the box after a lost signal. The board also tries again by it
 Select a project to see its status. A check means the bid has a record for that step. You still decide whether the work is ready.
 On a phone the status opens over the list. Press **Close** to go back to the same bid in the list. Press **Next bid** to see the one after it.
 
-Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet or use the page arrows. On a phone, press **Sheets** for the search box, the list of sheets and the plan links.
+Press **Search drawings** to read the main drawing with your Bids sign in. Choose a sheet or use the page arrows. On a phone, press **Sheets** for the search box, the list of sheets and the plan links.
 Type a word or a question in the search box and the plans answer. The schedules and the notes are under the list of sheets. [How to search the plans](/help/search-the-plans-on-a-bid) shows what each part does.
 A bid with no drawings shows **Add plans**. Press it to open the bid with your cursor in the plans field.
 Press **Counts**, **Takeoffs**, **Labor**, **Pricing** or **Cover Letter** to open that part of the bid.
-Your edits save the same way they do in **Human** mode.
+Your edits save the same way they do in **All boards** mode.
 
 Choose the tab name at the top to switch tabs. Press **Back to board** to return to the same place in your list. The Escape key and your browser's back button do the same.
 If you were typing, press Escape twice. The first press only leaves the field.
 Wait for a tab to finish saving before you go back. The app tells you when it is still saving.
-Choose **Human** for the usual board. Switching modes never starts a robot or sends a bid.
+Choose **All boards** for the usual board. Switching modes never starts a robot or sends a bid.
 
 ## Switch to another trade
 
@@ -127,7 +127,7 @@ Press **Preview** to check the main set. The viewer suggests a plumbing floor pl
 
 ## Try Consolidated
 
-In **Human**, choose **Consolidated** beside **Classic** and **Team board**. The browser remembers this choice for your account. To switch back, open the three dots **More board tools** beside the bookmark. You can also find **My color**, **Reply book**, **Customer review** and **Needs labels** there.
+In **All boards**, choose **Consolidated** beside **Classic** and **Team board**. The browser remembers this choice for your account. To switch back, open the three dots **More board tools** beside the bookmark. You can also find **My color**, **Reply book**, **Customer review** and **Needs labels** there.
 
 - Press **/** or tap **Search all bids**. Search by number, address, project, development, customer or team member. Combine words such as “Pine Vale parked”. **All matches** includes other lists, outcomes and hidden bids in your current trade. **This view** narrows the results to your list and filters.
 - Press a result to open the bid. Close it to return to the matches. Use **Back** to leave search without changing your filters. The shown and hidden count lists bids your filters hide in the selected list.
@@ -147,7 +147,7 @@ The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Start
 
 ## Find quiet bids in Classic
 
-Choose **Human** and **Classic**. The three buttons between the dividers filter **Unsent / Working** and **Not yet won or lost**. Blue means on.
+Choose **All boards** and **Classic**. The three buttons between the dividers filter **Unsent / Working** and **Not yet won or lost**. Blue means on.
 Start with **Active**. Press **Parked** to include bids on hold and **Archived** to include bids you stopped pursuing.
 Turn on all three to see every status. To see only parked bids, turn on **Parked** before turning off **Active**.
 Turning off **Active** hides Won, Started or Complete, Lost, Map and Health. Turn it back on to bring them back.

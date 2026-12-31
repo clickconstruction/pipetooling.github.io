@@ -56,7 +56,7 @@ describe('PricingShareMenu', () => {
   it('Supply house prices fires, and the supplier menu stays separate', () => {
     const h = setup()
     const caret = screen.getByLabelText(/Supplier quote tools/)
-    expect(caret.textContent).toMatch(/Supplier quotes/)
+    expect(caret.textContent).toMatch(/Prices from suppliers/)
     fireEvent.click(caret)
     fireEvent.click(screen.getByText('Supply house prices'))
     expect(h.onCopyFixtures).toHaveBeenCalledTimes(1)

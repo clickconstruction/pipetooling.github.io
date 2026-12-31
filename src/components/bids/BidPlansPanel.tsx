@@ -22,7 +22,7 @@ export function BidPlansButton({ bid, onOpen }: { bid: BidWithBuilder | null; on
       title="Search the plans, read the schedules and the notes, and ask the plans a question"
       style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 600, padding: '0.3rem 0.75rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-link)', cursor: 'pointer', whiteSpace: 'nowrap' }}
     >
-      Plans
+      Search drawings
     </button>
   )
 }

@@ -17,8 +17,8 @@ export type PricingRfqChipState = Exclude<PricingChip, { kind: 'none' }>
 
 export function PricingRfqChip({ chip, onOpen, responses }: { chip: PricingRfqChipState; onOpen: () => void; responses?: { in: number; total: number } }) {
   if (responses && chip.kind === 'desk' && chip.tone === 'green' && responses.total > 0 && responses.in === responses.total) {
-    return <button id="pricing-price-requests" type="button" title="Open the price-request desk" aria-label={`Supplier quotes · ${responses.in} of ${responses.total} received`} onClick={onOpen}>
-      <Truck size={16}/><span><span className="wb-long">Supplier </span>Quotes</span>
+    return <button id="pricing-price-requests" type="button" title="Open the price-request desk" aria-label={`Prices from suppliers · ${responses.in} of ${responses.total} received`} onClick={onOpen}>
+      <Truck size={16}/><span>Prices<span className="wb-long"> from suppliers</span></span>
       <span className="wb-replies"><Check size={13}/>{responses.in}/{responses.total}</span>
     </button>
   }

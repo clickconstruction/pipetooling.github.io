@@ -677,7 +677,7 @@ describe('Bids page render smoke — Edit Bid writes', () => {
   it('a required field left blank holds the save — nothing is written, not even on close', async () => {
     await openBidOnEdit()
     await runTheDebounce(() => fireEvent.change(projectName()!, { target: { value: '' } }))
-    expect(screen.getByText(/Required: Project Name/)).toBeTruthy()
+    expect(screen.getByText(/Required: Job name/)).toBeTruthy()
     expect(bidWrites()).toEqual([])
     fireEvent.click(screen.getByRole('button', { name: 'Close bid window' }))
     await waitFor(() => expect(bidWindowOpen()).toBe(false))
@@ -783,7 +783,7 @@ describe('Bids page render smoke — Edit Bid writes', () => {
     expect(bidWrites()).toEqual([{ table: 'bids', op: 'update', payload: { project_name: 'Penmoor Building 3' }, filters: [['id', 'bid-1']] }])
   })
 
-  it('New Bid → Create and open counts inserts one bid and lands on Counts', async () => {
+  it('New Bid → Start counting fixtures inserts one bid and lands on Counts', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await waitFor(() => expect(stripButton('bid-board')).toBeTruthy())
     await pageAtRest()
@@ -792,14 +792,14 @@ describe('Bids page render smoke — Edit Bid writes', () => {
     await waitFor(() => expect(projectName()).toBeTruthy())
     fireEvent.change(projectName()!, { target: { value: 'Smoke Test Clinic' } })
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'Create and open counts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start counting fixtures' }))
     await waitFor(() => expect(currentTab()).toBe('counts'))
     expect(bidWrites().filter((w) => w.op === 'insert')).toHaveLength(1)
     expect(bidWrites().find((w) => w.op === 'insert')!.payload).toMatchObject({ project_name: 'Smoke Test Clinic', service_type_id: 'st-1', materials_model: 'rough', robot_way: 'beside' })
     expect(bidWrites().filter((w) => w.op === 'update')).toEqual([])
   })
 
-  it('New Bid → Create bid inserts one bid in the picked trade, and updates nothing', async () => {
+  it('New Bid → Save bid for later inserts one bid in the picked trade, and updates nothing', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await waitFor(() => expect(stripButton('bid-board')).toBeTruthy())
     await pageAtRest()
@@ -811,7 +811,7 @@ describe('Bids page render smoke — Edit Bid writes', () => {
     const choice = screen.getByTestId('robot-way-choice')
     expect(choice.querySelector('[data-way="beside"]')?.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(choice.querySelector('[data-way="blind"]')!)
-    fireEvent.click(screen.getByRole('button', { name: 'Create bid' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save bid for later' }))
     await waitFor(() => expect(bidWrites().filter((w) => w.op === 'insert')).toHaveLength(1))
     const insert = bidWrites().find((w) => w.op === 'insert')!
     expect(insert.payload).toMatchObject({ project_name: 'Smoke Test Clinic', service_type_id: 'st-1', robot_way: 'blind' })
@@ -969,10 +969,10 @@ describe('AI mode on the live Bids page', () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
     const mode = screen.getByRole('group', { name: 'Bid mode' })
-    expect(within(mode).getByText('Human').getAttribute('aria-pressed')).toBe(
+    expect(within(mode).getByText('All boards').getAttribute('aria-pressed')).toBe(
       'true',
     )
-    fireEvent.click(within(mode).getByText('AI mode'))
+    fireEvent.click(within(mode).getByText('Open bids'))
     const board = screen.getByRole('region', { name: 'AI bid board' })
     fireEvent.change(within(board).getByRole('searchbox'), { target: { value: 'missing project' } })
     fireEvent.click(within(board).getByRole('button', { name: 'Clear filters' }))
@@ -982,11 +982,11 @@ describe('AI mode on the live Bids page', () => {
     })
     fireEvent.click(
       within(board).getAllByRole('button', {
-        name: /Open Plans for Penmoor/,
+        name: /Search drawings for Penmoor/,
       })[0]!,
     )
     const dialog = await screen.findByRole('dialog', {
-      name: /Plans · Penmoor/,
+      name: /Search drawings · Penmoor/,
     })
     expect(
       within(dialog).getByText('No drawings linked to this bid.'),
@@ -994,7 +994,7 @@ describe('AI mode on the live Bids page', () => {
     const switcher = within(dialog).getByRole('combobox', { name: 'Bid tab' })
     const options = within(switcher).getAllByRole('option')
     expect(options).toHaveLength(11)
-    expect(options.slice(0, 3).map(o => o.textContent)).toEqual(['Plans', 'Robot Review', 'Counts'])
+    expect(options.slice(0, 3).map(o => o.textContent)).toEqual(['Search drawings', 'Robot Review', 'Counts'])
     fireEvent.change(switcher, { target: { value: 'robot' } })
     await screen.findByRole('dialog', { name: /Robot Review · Penmoor/ })
     fireEvent.change(switcher, { target: { value: 'counts' } })
@@ -1016,7 +1016,7 @@ describe('AI mode on the live Bids page', () => {
     expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Bid mode' })).getByText(
-        'Human',
+        'All boards',
       ),
     )
     expect(screen.queryByRole('region', { name: 'AI bid board' })).toBeNull()
@@ -1030,7 +1030,7 @@ describe('AI mode on the live Bids page', () => {
   it('Add plans opens Edit Bid with the cursor in the plans field', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
     await pageAtRest()
-    fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('AI mode'))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('Open bids'))
     const board = screen.getByRole('region', { name: 'AI bid board' })
     expect(within(board).getByText('Needs your attention · 1')).toBeTruthy()
     fireEvent.click(within(board).getByRole('button', { name: 'Add plans for Penmoor Building 2' }))
@@ -1040,7 +1040,7 @@ describe('AI mode on the live Bids page', () => {
   })
   it('Plans with no drawing offers Add plans, which opens Edit Bid over the open bid', async () => {
     renderBidsAt(`/bids?tab=plans&bidId=${BID.id}&mode=ai`, 'estimator', [BID])
-    const dialog = await screen.findByRole('dialog', { name: /Plans · Penmoor/ })
+    const dialog = await screen.findByRole('dialog', { name: /Search drawings · Penmoor/ })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add plans' }))
     expect(await screen.findByRole('heading', { name: 'Edit Bid' })).toBeTruthy()
     await waitFor(() => expect(document.activeElement?.id).toBe('bid-form-plans-link'))
@@ -1051,7 +1051,7 @@ describe('AI mode on the live Bids page', () => {
     try {
       renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
       await pageAtRest()
-      fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('AI mode'))
+      fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('Open bids'))
       const board = screen.getByRole('region', { name: 'AI bid board' })
       expect(await within(board).findByText('The robot’s questions could not be read.')).toBeTruthy()
       expect(within(board).getByText("You don't have access to this robot question.")).toBeTruthy()
@@ -1076,13 +1076,13 @@ describe('AI mode on the live Bids page', () => {
   it('remembers the mode on this device until Human is pressed', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
-    pressMode('AI mode')
+    pressMode('Open bids')
     expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai')
     cleanup()
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
     expect(aiBoard()).toBeTruthy()
-    pressMode('Human')
+    pressMode('All boards')
     expect(currentUrl()).toBe('/bids?tab=bid-board')
     cleanup()
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
@@ -1092,7 +1092,7 @@ describe('AI mode on the live Bids page', () => {
   it('keeps the open bid in the address, and goes back to the board it came from', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
     await pageAtRest()
-    pressMode('AI mode')
+    pressMode('Open bids')
     openCounts()
     const dialog = await screen.findByRole('dialog', { name: /Counts · Penmoor/ })
     await waitFor(() => expect(currentUrl()).toBe(`/bids?tab=counts&mode=ai&bidId=${BID.id}`))
@@ -1105,7 +1105,7 @@ describe('AI mode on the live Bids page', () => {
   })
   it.each(['counts', 'plans'])('an address with %s open comes back to that bid, with the board under it', async (tab) => {
     renderBidsAt(`/bids?tab=${tab}&bidId=${BID.id}&mode=ai`, 'estimator', [BID])
-    const dialog = await screen.findByRole('dialog', { name: new RegExp(`${tab} · Penmoor`, 'i') })
+    const dialog = await screen.findByRole('dialog', { name: new RegExp(`${tab === 'plans' ? 'Search drawings' : tab} · Penmoor`, 'i') })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
     await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai'))
     expect(aiBoard()).toBeTruthy()
@@ -1132,7 +1132,7 @@ describe('AI mode on the live Bids page', () => {
     try {
       renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
       await pageAtRest()
-      pressMode('AI mode')
+      pressMode('Open bids')
       const name = () => aiBoard()!.querySelector<HTMLElement>('.aiJob .aiName')!
       fireEvent.click(name())
       const sheet = await screen.findByRole('dialog', { name: /^Details · Penmoor/ })
@@ -1158,10 +1158,10 @@ describe('AI mode on the live Bids page', () => {
   it('keeps the search through Human and back', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
-    pressMode('AI mode')
+    pressMode('Open bids')
     fireEvent.change(within(aiBoard()!).getByRole('searchbox'), { target: { value: 'Penmoor' } })
-    pressMode('Human')
-    pressMode('AI mode')
+    pressMode('All boards')
+    pressMode('Open bids')
     expect((within(aiBoard()!).getByRole('searchbox') as HTMLInputElement).value).toBe('Penmoor')
   })
   it('an estimator starts on My bids, the page’s own rule, and the filter outlives an open bid and a reload', async () => {
@@ -1169,15 +1169,15 @@ describe('AI mode on the live Bids page', () => {
     const names = () => [...aiBoard()!.querySelectorAll('.aiJob .aiName > b')].map((e) => e.textContent)
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID, mine])
     await pageAtRest()
-    pressMode('AI mode')
+    pressMode('Open bids')
     expect(names()).toEqual(['Sample Clinic'])
     fireEvent.click(within(aiBoard()!).getByRole('button', { name: /^All/ }))
     expect(names()).toHaveLength(2)
     fireEvent.click(within(aiBoard()!).getByRole('button', { name: /^My bids/ }))
     expect(names()).toEqual(['Sample Clinic'])
     expect(within(aiBoard()!).getByText('1 of 2 open bids')).toBeTruthy()
-    fireEvent.click(within(aiBoard()!).getAllByRole('button', { name: /^Open Plans for Sample Clinic/ })[0]!)
-    const dialog = await screen.findByRole('dialog', { name: /Plans · Sample Clinic/ })
+    fireEvent.click(within(aiBoard()!).getAllByRole('button', { name: /^Search drawings for Sample Clinic/ })[0]!)
+    const dialog = await screen.findByRole('dialog', { name: /Search drawings · Sample Clinic/ })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Sample Clinic/ })).toBeNull())
     expect(names()).toEqual(['Sample Clinic'])
@@ -1202,7 +1202,7 @@ describe('AI mode on the live Bids page', () => {
     expect(currentUrl()).toBe('/bids?tab=bid-board')
     cleanup()
     renderBidsAt(`/bids?tab=bid-board&bidId=${BID.id}`, 'estimator', [{ ...BID, bid_date_sent: '2026-12-01' }])
-    await waitFor(() => expect(screen.queryByText('AI mode lists open bids only, so this bid opened in Human.')).toBeTruthy())
+    await waitFor(() => expect(screen.queryByText('This bid is outside Open bids. It opened in All boards.')).toBeTruthy())
     expect(aiBoard()).toBeNull()
     expect(localStorage.getItem(aiModeKey(SMOKE_AUTH_USER_ID))).toBe('1')
   })
@@ -1211,7 +1211,7 @@ describe('AI mode on the live Bids page', () => {
     renderBidsAt('/bids?tab=bid-board&development=dev-1', 'estimator', [BID])
     await pageAtRest()
     expect(aiBoard()).toBeNull()
-    pressMode('AI mode')
+    pressMode('Open bids')
     expect(aiBoard()).toBeTruthy()
     expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai')
   })

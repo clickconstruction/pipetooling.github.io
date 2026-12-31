@@ -114,6 +114,6 @@ describe('PricingResolvePanel', () => {
 it('shows completed supplier replies and still opens the RFQ desk', () => {
   const onOpen = vi.fn()
   render(<PricingRfqChip chip={{ kind: 'desk', tone: 'green', label: 'All quotes in' }} responses={{ in: 3, total: 3 }} onOpen={onOpen} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Supplier quotes · 3 of 3 received' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Prices from suppliers · 3 of 3 received' }))
   expect(onOpen).toHaveBeenCalledOnce()
 })

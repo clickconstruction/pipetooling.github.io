@@ -79,8 +79,8 @@ describe('bidAutosaveStatusLine', () => {
 })
 
 describe('bidFormFooterLabels', () => {
-  it('New Bid keeps a dedicated Create bid button; Edit has none', () => {
-    expect(bidFormFooterLabels(false)).toEqual({ primary: 'Create bid', openCounts: 'Create and open counts' })
+  it('New Bid keeps a dedicated Save bid for later button; Edit has none', () => {
+    expect(bidFormFooterLabels(false)).toEqual({ primary: 'Save bid for later', openCounts: 'Start counting fixtures' })
     expect(bidFormFooterLabels(true)).toEqual({ primary: null, openCounts: 'Open Counts' })
   })
 })

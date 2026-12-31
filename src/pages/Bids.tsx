@@ -1680,12 +1680,12 @@ export default function Bids() {
             title="Robot Board and Audits, merged — twin-owned bids and the human audit queue, lenses inside"
             aria-label={
               auditGate.pending > 0
-                ? `Robots, ${auditGate.pending} audit${auditGate.pending === 1 ? '' : 's'} pending`
-                : 'Robots'
+                ? `Team robot activity, ${auditGate.pending} audit${auditGate.pending === 1 ? '' : 's'} pending`
+                : 'Team robot activity'
             }
           >
             {/* J10-F10: the tab read "🤖 9+" with no word for sighted users — name it. */}
-            {'\u{1F916}'} Robots
+            {'\u{1F916}'} Team robot activity
           </button>
           {auditGate.pending > 0 ? (
             <span
@@ -1732,7 +1732,7 @@ export default function Bids() {
         style={tabStyle(isFollowupLens(activeTab))}
         title="Builder Review and Submission & Followup, merged — flip between lenses inside"
       >
-        Followup
+        Calls and follow-up
       </button>
       {/* Punch list #401: the reader's own permit news nobody has answered. The number is its own press, into the lens. */}
       {canPermits && permitNewsToAnswer > 0 ? (
@@ -1947,7 +1947,7 @@ export default function Bids() {
     const bid = bidBoardDeepLinkHighlightId ? peopleBidById.get(bidBoardDeepLinkHighlightId) : undefined
     if (!aiBoard || !boardOpen || !bid || onAiBoard(bid, selectedServiceTypeId, gcPacketsByBid[bid.id])) return
     setAiPressed(false)
-    showToast('AI mode lists open bids only, so this bid opened in Human.', 'info')
+    showToast('This bid is outside Open bids. It opened in All boards.', 'info')
     // Once for each landing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bidBoardDeepLinkHighlightId, bidBoardDeepLinkHighlightGen])
@@ -2519,7 +2519,7 @@ export default function Bids() {
       {activeTab === 'working' && authUser?.id ? (
         <div>
           <p style={{ margin: '0 0 0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-            Drag unsent bids between columns. You see bids where you are Estimator or Account Man. New bids appear in Inbox until moved.
+            Drag unsent bids between columns. You see bids where you are Estimator or Account manager. New bids appear in Inbox until moved.
           </p>
           <BidsWorkingBoard
             userId={authUser.id}

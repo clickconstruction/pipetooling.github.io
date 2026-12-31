@@ -74,7 +74,7 @@ export function buildReadinessLine(i: ReadinessLineInputs): ReadinessLine {
       tone: 'off',
       title: 'Robots will leave this bid alone',
       detail: i.choiceOfThree
-        ? 'It stays off the shadow queue and out of the coverage count. Press Beside me or Blind to put it back.'
+        ? 'It stays off the shadow queue and out of the coverage count. Choose “Show me Astra’s suggestions” or “Compare after I bid” to put it back.'
         : 'It stays off the shadow queue and out of the coverage count. Untick to put it back.',
       gaps: [],
     }

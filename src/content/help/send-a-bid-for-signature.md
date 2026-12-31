@@ -11,15 +11,15 @@ The letter shows the base bid and any offered alternates as choices. An alternat
 
 ## Open the room
 
-On **Bids → Cover Letter**, a GC with no room yet has a {{button:blue|✍ Setup bid room}} button. The button sits right beside {{button:blue|Mark sent today}}. You press it and the room panel opens under the row. The link comes first. Emailing is optional:
+On **Bids → Cover Letter**, a GC with no room yet has a {{button:blue|✍ Set up a bid room}} button. The button sits right beside {{button:blue|Record as sent today}}. You press it and the room panel opens under the row. The link comes first. Emailing is optional:
 
 - {{button:blue|✍ Get the link}} creates the room. Get the link also saves a copy of the current letter as **rev 1**, the first revision. Nothing is emailed. The link is copied for you. The link also shows in the panel, with {{button:gray|Copy link}} and {{button:gray|Open ↗}} beside it. You paste it into your own email, a text, or the GC's portal. Open ↗ is your own view, and never counts as the GC opening the room.
-- {{button:gray|Send to GC}} emails the link from the app. The GC's contact email is pre-filled, and you can change it for each send. If you press it first, it publishes rev 1 on the way. The email is a letter on your letterhead. The subject names the trade, project, proposed amount and company. Inside are the project and address, and every option's price in a table. Yours is marked *Our recommendation*. There is a sign button, and your name, phone and email at the bottom. Replies come straight to you. The first send from the app also marks the packet sent, exactly like Mark sent today. Getting the link alone does not. You mark it sent yourself when your own email goes out.
+- {{button:gray|Send to GC}} emails the link from the app. The GC's contact email is pre-filled, and you can change it for each send. If you press it first, it publishes rev 1 on the way. The email is a letter on your letterhead. The subject names the trade, project, proposed amount and company. Inside are the project and address, and every option's price in a table. Yours is marked *Our recommendation*. There is a sign button, and your name, phone and email at the bottom. Replies come straight to you. The first send from the app also marks the packet sent, exactly like Record as sent today. Getting the link alone does not. You mark it sent yourself when your own email goes out.
 - The **revision note** is the line the GC sees on the page, like *"per addendum 2"*.
 - The **Google Docs letter link** field attaches your full letter to the room. The Docs method isn't replaced. The Docs letter rides along with the room.
 
 :::example The estimator who emails from Outlook
-Press {{button:blue|✍ Get the link}}, paste the copied link into the email you were already writing, send it, then press {{button:blue|Mark sent today}}. The room chip reads {{chip:gray|rev 1 · not sent}} — "not sent" means *not sent from the app*. Once the GC opens your link it reads {{chip:gray|rev 1 · opened 1× · 10/7}}, still gray; a room turns amber only after the app has emailed its link.
+Press {{button:blue|✍ Get the link}}, paste the copied link into the email you were already writing, send it, then press {{button:blue|Record as sent today}}. The room chip reads {{chip:gray|rev 1 · not sent}} — "not sent" means *not sent from the app*. Once the GC opens your link it reads {{chip:gray|rev 1 · opened 1× · 10/7}}, still gray; a room turns amber only after the app has emailed its link.
 :::
 
 ## Where you see it

@@ -228,7 +228,7 @@ export function TakeoffFocusView({
       ) : null}
 
       {countRows.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)', margin: 0 }}>Add fixtures in the Counts tab first.</p>
+        <p style={{ color: 'var(--text-muted)', margin: 0 }}>Enter your fixture counts to start the takeoff.</p>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: listBeside ? 'minmax(220px, 300px) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: '1rem', alignItems: 'start' }}>
           <div ref={listRef} role="listbox" aria-label="Fixtures" style={{ display: 'flex', flexDirection: 'column', gap: 2, border: '1px solid var(--border)', borderRadius: 10, padding: 6, background: 'var(--bg-subtle)', overflowY: 'auto', minWidth: 0, ...(listBeside ? { position: 'sticky', top: 8, maxHeight: 'calc(100vh - 8rem)' } : { position: 'relative', maxHeight: '13.5rem' }) }}>

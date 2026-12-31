@@ -70,7 +70,7 @@ export function BidModeSwitch({
         aria-pressed={!ai}
         onClick={() => change(false)}
       >
-        <UserRound size={15} /> Human
+        <UserRound size={15} /> All boards
       </button>
       <button
         type="button"
@@ -78,7 +78,7 @@ export function BidModeSwitch({
         aria-pressed={ai}
         onClick={() => change(true)}
       >
-        <Sparkles size={15} /> AI mode
+        <Sparkles size={15} /> Open bids
       </button>
     </div>
   )
@@ -177,7 +177,7 @@ function StageButtons({
             data-recorded={value === true}
             data-bid-action={'AiBoard/' + key}
             title={evidence[key] + status}
-            aria-label={'Open ' + viewNames[key] + ' for ' + row.name + status}
+            aria-label={(key === 'plans' ? '' : 'Open ') + viewNames[key] + ' for ' + row.name + status}
             onClick={() => open(row.bid, key)}
           >
             {value === true ? <Check size={16} /> : <ChevronRight size={16} />}

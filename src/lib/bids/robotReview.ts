@@ -206,7 +206,7 @@ export function setupSteps(
     steps.push('Check sharing and reopen the plans link. Astra needs access to one readable PDF.')
   if (!bid.estimator_id)
     steps.push('Assign an estimator to review the work. Automatic pickup can start before assignment.')
-  if (bid.robot_opt_out) steps.push('This bid was left to a person. Review the opt out in Robot status.')
+  if (bid.robot_opt_out) steps.push('This bid was left to a person. Open “Check Astra’s progress” to review the opt-out.')
   const miles = String(bid.distance_from_office ?? '').trim()
   if (!miles) steps.push('Check office mileage before pricing travel.')
   else if (!/^[0-9]+(?:[.][0-9]{1,2})?$/.test(miles) || Number(miles) > 5000)

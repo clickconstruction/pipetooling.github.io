@@ -5,13 +5,13 @@ roles: dev, master_technician, assistant, estimator
 keywords: takeoff, one at a time, new 1, one fixture at a time, sheet, guided, book, remember, previous bid, same as, use these lines, done next, uncosted, coverage
 order: 85
 ---
-One at a time on Bids → Takeoffs walks a takeoff one fixture at a time. A takeoff is the list of fixtures counted from the plans.
+One item at a time on Bids → Takeoffs walks a takeoff one fixture at a time. A takeoff is the list of fixtures counted from the plans.
 
-The first time you open a takeoff in this browser, a box appears. It asks **How do you want to cost this takeoff?** It shows a picture of each view. Click {{button:outline|One at a time}} or press **1** and it opens. After you choose, the box stays out of the way. Under **Switch view** beside **Print**, choose **One at a time** or **Sheet** whenever you like. The blue button shows your current view. Your costs and your place carry over. This browser remembers the last view you chose for the next bid. The classic Old tab retired in September 2026. A device that had picked it opens One at a time.
+The first time you open a takeoff in this browser, a box appears. It asks **How do you want to cost this takeoff?** It shows a picture of each view. Click {{button:outline|One item at a time}} or press **1** and it opens. After you choose, the box stays out of the way. Under **Switch view** beside **Print**, choose **One item at a time** or **Sheet** whenever you like. The blue button shows your current view. Your costs and your place carry over. This browser remembers the last view you chose for the next bid. The classic Old tab retired in September 2026. A device that had picked it opens One item at a time.
 
 ## The strip
 
-The top strip shows **Costed**, **Materials** and **$0 lines**. **Costed** is how many fixtures have part lines, with a bar. **Materials** is the same number Pricing uses as this bid's cost. **$0 lines** counts parts with no catalog price. {{button:blue|Fill from book · N matches}} fills every fixture the book recognizes in one go. The book is the takeoff book, the saved parts for each fixture name. {{button:outline|Sheet view}} hops to the Sheet, scrolled to the fixture you are on. The **Switch view** buttons keep you on the same fixture in both directions.
+The top strip shows **Costed**, **Materials** and **Items priced at $0**. **Costed** is how many fixtures have part lines, with a bar. **Materials** is the same number Pricing uses as this bid's cost. **Items priced at $0** counts parts with no catalog price. {{button:blue|Use prices from the book · N matches}} fills every fixture the book recognizes in one go. The book is the takeoff book, the saved parts for each fixture name. {{button:outline|Sheet view}} hops to the Sheet, scrolled to the fixture you are on. The **Switch view** buttons keep you on the same fixture in both directions.
 
 ## The rail
 

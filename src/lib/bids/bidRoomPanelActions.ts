@@ -91,7 +91,7 @@ export function bidRoomPanelActions(input: BidRoomPanelActionsInput): BidRoomPan
       title: hasEmail
         ? everSent
           ? 'Email the room link again without publishing a new revision.'
-          : 'Email the room link to the GC — this also stamps the packet sent, like Mark sent today.'
+          : 'Email the room link to the GC — this also stamps the packet sent, like Record as sent today.'
         : NEED_EMAIL_TITLE,
     },
     showLink: true,

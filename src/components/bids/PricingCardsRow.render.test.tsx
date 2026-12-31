@@ -307,7 +307,7 @@ describe('PricingCardsRow — the door and the own-takeoff window', () => {
     fireEvent.click(within(door).getByText('Another price for Hensel Phelps'))
     fireEvent.click(within(door).getByText('Alternate with its own takeoff'))
     fireEvent.click(within(door).getByText('Another GC'))
-    fireEvent.click(within(door).getByText('Adopt an existing bid'))
+    fireEvent.click(within(door).getByText('Move another bid here as a version'))
     expect(p.onAnotherPrice).toHaveBeenCalledTimes(1)
     expect(p.onOwnTakeoff).toHaveBeenCalledTimes(1)
     expect(addGc).toHaveBeenCalledTimes(1)

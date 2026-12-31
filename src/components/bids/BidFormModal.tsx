@@ -778,7 +778,7 @@ export function BidFormModal(props: BidFormModalProps) {
                 }}
               >
                 <div>
-                  <label htmlFor="bid-form-project-name" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Project Name *</label>
+                  <label htmlFor="bid-form-project-name" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Job name (required)</label>
                   <input
                     id="bid-form-project-name"
                     type="text"
@@ -824,7 +824,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   />
                 </div>
                 <div>
-                  <label htmlFor="bid-form-account-man" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Account Man</label>
+                  <label htmlFor="bid-form-account-man" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Account manager</label>
                   <SearchableSelect
                     id="bid-form-account-man"
                     value={accountManagerId}
@@ -836,7 +836,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   />
                 </div>
                 <div>
-                  <label htmlFor="bid-form-service-type" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Service Type *</label>
+                  <label htmlFor="bid-form-service-type" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Trade (required)</label>
                   <SearchableSelect
                     id="bid-form-service-type"
                     value={formServiceTypeId}
@@ -852,7 +852,7 @@ export function BidFormModal(props: BidFormModalProps) {
               {/* v2.4162 · Plans, right under the name: the robots' one required input, always a Drive link.
                   The division folder to open, the name to copy, Find fills the link in; a pasted link is the exception. */}
               <div style={FORM_SECTION_STYLE} data-testid="bid-form-plans-section">
-                <div style={FORM_SECTION_LABEL_STYLE}>Plans <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>· the robot reads this folder</span></div>
+                <div style={FORM_SECTION_LABEL_STYLE}>Plan folder <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>· the robot reads this folder</span></div>
                 <BidPlansFolderSteps
                   projectName={projectName}
                   bidNumber={bidNumber}
@@ -889,7 +889,7 @@ export function BidFormModal(props: BidFormModalProps) {
                 <div style={FORM_SECTION_LABEL_STYLE}>Status &amp; dates</div>
                 <div className="bid-form-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
                   <div>
-                    <label htmlFor="bid-form-bid-due-date" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Bid Due Date</label>
+                    <label htmlFor="bid-form-bid-due-date" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>When is the bid due?</label>
                     <input
                       id="bid-form-bid-due-date"
                       type="date"

@@ -408,7 +408,7 @@ describe('AI mode · the list and its filters', () => {
   it('every step on a row shows its name', () => {
     draw()
     const steps = [...document.getElementById('ai-board-row-Elm Park')!.querySelectorAll('.aiStage span')]
-    expect(steps.map((s) => s.textContent)).toEqual(['Plans', 'Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter'])
+    expect(steps.map((s) => s.textContent)).toEqual(['Search drawings', 'Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter'])
     expect(steps.some((s) => (s as HTMLElement).hidden)).toBe(false)
   })
 

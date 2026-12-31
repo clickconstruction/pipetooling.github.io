@@ -304,7 +304,7 @@ export function BidTeamBoard(p: Props) {
       else if(machine)teamChooseRobot(value)
       else teamChoosePerson(value)
     }
-    const labels = machine ? ['Needs you','Blocked','Ready','Queued','Working','Needs a person','Question','Review','On hold','Done','Not started','No request','Opted out','Blind','No status']
+    const labels = machine ? ['Needs you','Blocked','Ready','Queued','Working','Needs an estimator','Question','Review','On hold','Done','Not started','No request','Opted out','Blind','No status']
       : byPerson ? [...people.keys()].sort((a,b)=>a.localeCompare(b)) : ['Unsent','Partly sent',stages.pending,'Won','Started','Lost']
     const counts = new Map<string,number>()
     for(const row of current.filter(machine?personMatch:robotMatch)){

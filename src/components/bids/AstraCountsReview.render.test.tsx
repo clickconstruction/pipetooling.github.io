@@ -64,7 +64,7 @@ it('compares without approving, opens the source, applies by stamp and refreshes
   fireEvent.click(screen.getByText('View full draft'))
   expect(open).toHaveBeenCalledWith('bid')
   expect(rpc).toHaveBeenCalledTimes(2)
-  fireEvent.click(screen.getByText('Use 3 in Counts'))
+  fireEvent.click(screen.getByText('Use 3 · Lav'))
   await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
   expect(rpc).toHaveBeenNthCalledWith(3, 'astra_counts', {
     p_bid: 'bid', p_event: 'turn', p_version: null, p_line: 0, p_action: 'apply', p_stamp: 'v1',
@@ -75,7 +75,7 @@ it('compares without approving, opens the source, applies by stamp and refreshes
 it('asks for explicit consent before adding a new fixture and handles linked work on undo', async () => {
   rpc.mockResolvedValueOnce({ data: review }).mockResolvedValueOnce(response({ ...slot, have: null, row: null }))
   const mounted = show(true, [])
-  expect(await screen.findByText('Add 3 to Counts')).toBeTruthy()
+  expect(await screen.findByText('Use 3 · Lav')).toBeTruthy()
   expect(reload).not.toHaveBeenCalled()
   mounted.unmount()
   const applied = response({ ...slot, have: 3, decision: 'apply' })
@@ -140,7 +140,7 @@ it('filters plan findings without changing the worksheet index and keeps them af
     .mockResolvedValueOnce(saved).mockResolvedValueOnce(response(slot))
   show(true, rows.map(row => ({ ...row, count: 3 })))
   await screen.findByText('Other fixture')
-  expect(screen.getByText('Open the page links to compare manually. Astra has no saved comparison.')).toBeTruthy()
+  expect(screen.getByText('Check this count on PDF page 4. Astra has no saved comparison.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Resolve before pricing 1' }))
   expect(screen.queryByText('Other fixture')).toBeNull()
   fireEvent.click(screen.getByLabelText('Plan flags only'))

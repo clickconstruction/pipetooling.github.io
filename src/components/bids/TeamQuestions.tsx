@@ -25,7 +25,7 @@ export function TeamQuestions({
   return (
     <details className="rr-head">
       <summary style={{ cursor: 'pointer' }}>
-        <strong>Team questions · {items.length}</strong>
+        <strong>{items.length} open {items.length === 1 ? 'question' : 'questions'} across the team</strong>
       </summary>
       <p style={MUTED}>
         Open questions on assisted bids, soonest due first. The assigned

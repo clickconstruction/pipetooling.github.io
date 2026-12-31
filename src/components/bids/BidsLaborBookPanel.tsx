@@ -1,10 +1,10 @@
 /**
- * Bids → Labor: the Labor book panel and its entry dialog (Pricing decomposition PR 3,
+ * Bids → Labor: the Labor hours for reference panel and its entry dialog (Pricing decomposition PR 3,
  * v2.3550; one book per trade since the Labor refresh PR 6b, v2.3597). Region L6 of
  * `docs/BIDS_PRICING_LABOR_TABS_ARCHITECTURE.md`.
  *
  * There is no picker: the trade's one book — 🤖 Robot Default — is the book, and a person
- * does not name or delete a book any more. The entries table carries a *Hours from* column
+ * does not name or delete a book any more. The entries table carries a *Source of hours* column
  * (`lib/bids/laborEntryProvenance.ts`: robot · human · override · learned · calibrated) and
  * *Reset to robot* where a person's number sits over the robot's. Every write stays in the
  * tab — this component only renders and reports. The add-missing-fixture dialog stays in the
@@ -97,7 +97,7 @@ export function BidsLaborBookPanel({ book, entryForm }: { book: LaborBookPanelBo
         }}
       >
         <span style={{ fontSize: '0.75rem' }}>{book.sectionOpen ? '▼' : '▶'}</span>
-        Labor book
+        Labor hours for reference
       </button>
       {book.sectionOpen && (
       <>
@@ -117,7 +117,7 @@ export function BidsLaborBookPanel({ book, entryForm }: { book: LaborBookPanelBo
             onClick={book.onAddEntry}
             style={{ marginLeft: 'auto', padding: '0.35rem 0.75rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}
           >
-            Add entry
+            Add to labor book
           </button>
         ) : book.book && !book.rights.edit ? (
           <span style={{ marginLeft: 'auto', fontSize: '0.75rem', color: 'var(--text-muted)' }}>read-only for your role</span>
@@ -125,7 +125,7 @@ export function BidsLaborBookPanel({ book, entryForm }: { book: LaborBookPanelBo
       </div>
       {book.book && (
         <>
-          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9375rem' }}>Entries (hrs per stage)</h4>
+          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9375rem' }}>Hours per fixture, by stage</h4>
           <div style={{ border: '1px solid var(--border)', borderRadius: 4, overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ background: 'var(--bg-subtle)' }}>
@@ -134,7 +134,7 @@ export function BidsLaborBookPanel({ book, entryForm }: { book: LaborBookPanelBo
                   <th style={{ padding: '0.5rem', textAlign: 'right', borderBottom: '1px solid var(--border)' }}>Rough In (hrs)</th>
                   <th style={{ padding: '0.5rem', textAlign: 'right', borderBottom: '1px solid var(--border)' }}>Top Out (hrs)</th>
                   <th style={{ padding: '0.5rem', textAlign: 'right', borderBottom: '1px solid var(--border)' }}>Trim Set (hrs)</th>
-                  <th style={{ padding: '0.5rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Hours from</th>
+                  <th style={{ padding: '0.5rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Source of hours</th>
                   <th style={{ padding: '0.5rem', width: 60, borderBottom: '1px solid var(--border)' }} />
                 </tr>
               </thead>

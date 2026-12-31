@@ -131,7 +131,7 @@ describe('BidsTakeoffTab render smoke', () => {
     expect(screen.getByPlaceholderText(PICKER_ANCHOR)).toBeTruthy()
   })
 
-  it('opens a bid still flagged By Stage on One at a time like any other bid, with no Materials pills (v2.4389)', async () => {
+  it('opens a bid still flagged By Stage on One item at a time like any other bid, with no Materials pills (v2.4389)', async () => {
     window.localStorage.removeItem('bids_takeoff_view_v1')
     renderWithProviders(
       <BidsTakeoffTab {...makeProps({ selectedBidForTakeoff: makeBid({ materials_model: 'exact' }) })} />,
@@ -144,7 +144,7 @@ describe('BidsTakeoffTab render smoke', () => {
     expect(screen.queryByText('Create purchase orders for Stages')).toBeNull()
   })
 
-  it('mounts a Combined bid on One at a time by default, with the chooser up on a fresh device (v2.3588)', async () => {
+  it('mounts a Combined bid on One item at a time by default, with the chooser up on a fresh device (v2.3588)', async () => {
     window.localStorage.removeItem('bids_takeoff_view_v1')
     renderWithProviders(
       <BidsTakeoffTab {...makeProps({ selectedBidForTakeoff: makeBid({ materials_model: 'rough' }) })} />,
@@ -169,7 +169,7 @@ describe('BidsTakeoffTab render smoke', () => {
   })
 
   // The two Combined views (v2.2778 / v2.2781) — pinned through Old's retirement (v2.3588).
-  it('mounts One at a time (new1) on a Combined bid', async () => {
+  it('mounts One item at a time (new1) on a Combined bid', async () => {
     window.localStorage.setItem('bids_takeoff_view_v1', 'new1')
     try {
       renderWithProviders(
@@ -188,7 +188,7 @@ describe('BidsTakeoffTab render smoke', () => {
     }
   })
 
-  it('hops One at a time → Sheet view and remembers the pick (v2.2998)', async () => {
+  it('hops One item at a time → Sheet view and remembers the pick (v2.2998)', async () => {
     window.localStorage.setItem('bids_takeoff_view_v1', 'new1')
     try {
       renderWithProviders(
@@ -228,10 +228,10 @@ describe('BidsTakeoffTab render smoke', () => {
       expect(await screen.findByTestId('takeoff-cost-rail-view')).toBeTruthy()
       expect(screen.queryByTestId('takeoff-view-chooser')).toBeNull()
       expect(window.localStorage.getItem('bids_takeoff_view_v1')).toBe('new2')
-      fireEvent.click(screen.getByRole('tab', { name: 'One at a time' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'One item at a time' }))
       expect(await screen.findByTestId('takeoff-focus-view')).toBeTruthy()
       expect(window.localStorage.getItem('bids_takeoff_view_v1')).toBe('new1')
-      fireEvent.keyDown(screen.getByRole('tab', { name: 'One at a time', selected: true }), { key: 'ArrowRight' })
+      fireEvent.keyDown(screen.getByRole('tab', { name: 'One item at a time', selected: true }), { key: 'ArrowRight' })
       expect(await screen.findByTestId('takeoff-cost-rail-view')).toBeTruthy()
       expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Sheet', selected: true }))
       expect(window.localStorage.getItem('bids_takeoff_view_v1')).toBe('new2')
@@ -240,7 +240,7 @@ describe('BidsTakeoffTab render smoke', () => {
     }
   })
 
-  it('does not ask again once the device remembers a view — a remembered pick of the retired Old lands on One at a time (v2.3165, v2.3588)', async () => {
+  it('does not ask again once the device remembers a view — a remembered pick of the retired Old lands on One item at a time (v2.3165, v2.3588)', async () => {
     window.localStorage.setItem('bids_takeoff_view_v1', 'old')
     try {
       renderWithProviders(

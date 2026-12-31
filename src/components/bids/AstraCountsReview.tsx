@@ -84,7 +84,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const matches = items.filter(i => i.group === 'match').length
   const pending = different + matches
   const summary = !ready ? 'Fixture draft' : !pending ? 'Reviewed in Counts' : folded ? pending + ' to check'
-    : different + ' different · ' + matches + (matches === 1 ? ' match' : ' matches')
+    : pending + (pending === 1 ? ' suggested count to check' : ' suggested counts to check') + ' · ' + different + ' different · ' + matches + (matches === 1 ? ' match' : ' matches')
   return <section className="astra-counts" aria-label="Compare Astra counts">
     {status.result?.kind === 'draft' && status.result.estimate && <div className="ac-band">
       <button className="ac-link" type="button" onClick={open}>Compare full robot bid</button>
@@ -131,12 +131,12 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
             {outOfSync && <button type="button" onClick={reload}>Refresh</button>}</div>
             : group === 'match' ? <button type="button" className="ac-link" disabled={busy} onClick={keep}>Confirm match</button>
             : <>
-              <div className="ac-flex ac-qty"><span>Yours<b>{slot.have ?? '—'}</b></span>
+              <div className="ac-flex ac-qty"><span>Your count<b>{slot.have ?? 'No entry'}</b></span>
                 <ArrowRight size={16} /><span>Astra<b>{line.count}</b></span></div>
               <div className="ac-flex">
-                <button type="button" disabled={busy} onClick={keep}>{slot.row ? 'Keep my ' + slot.have : 'Skip fixture'}</button>
+                <button type="button" disabled={busy} onClick={keep}>{slot.row ? 'Keep my ' + slot.have : 'Skip this suggestion'}</button>
                 <button type="button" className="ac-apply" disabled={busy} onClick={() => void run('apply', index, slot.stamp)}>
-                  {slot.row ? 'Use ' + line.count + ' in Counts' : 'Add ' + line.count + ' to Counts'}</button>
+                  Use {line.count} · {line.name}</button>
               </div>
             </>}
         </div>

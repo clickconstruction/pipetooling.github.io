@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Render smoke for the Labor book panel (Pricing decomposition PR 3; one book per trade since
+ * Render smoke for the Labor hours for reference panel (Pricing decomposition PR 3; one book per trade since
  * the Labor refresh PR 6b, v2.3597): the collapsible section, the trade's one book with its
  * summary line, the entries with their *Hours from* chip and *Reset to robot* where a person's
- * number sits over the robot's, the role gate on Add entry, and the entry form's Reads-as /
+ * number sits over the robot's, the role gate on Add to labor book, and the entry form's Reads-as /
  * Hours-are-per pair with the unit locked while the entry reads as a task.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -70,19 +70,19 @@ describe('BidsLaborBookPanel', () => {
     expect(chips).toEqual(['robot', 'human · from Default', 'override · Wendi · Sep 18', 'robot · picked over Default 2/3/2'])
     fireEvent.click(screen.getByText('Reset to robot'))
     expect(p.book.onResetToRobot).toHaveBeenCalledWith(entries[2])
-    fireEvent.click(screen.getByText('Add entry'))
+    fireEvent.click(screen.getByText('Add to labor book'))
     expect(p.book.onAddEntry).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getAllByTitle('Edit')[0]!)
     expect(p.book.onEditEntry).toHaveBeenCalledWith(entries[0])
-    fireEvent.click(screen.getByText('Labor book'))
+    fireEvent.click(screen.getByText('Labor hours for reference'))
     expect(p.book.onToggleSection).toHaveBeenCalledTimes(1)
   })
 
-  it('an estimator resets only their own override; the office reads with no Add entry, no pencil, no reset', async () => {
+  it('an estimator resets only their own override; the office reads with no Add to labor book, no pencil, no reset', async () => {
     const own = render(<BidsLaborBookPanel {...parts({ book: { rights: laborBookRights('estimator'), userId: 'u1' } })} />)
     await settle()
     expect(screen.getByText('Reset to robot')).toBeTruthy()
-    expect(screen.getByText('Add entry')).toBeTruthy()
+    expect(screen.getByText('Add to labor book')).toBeTruthy()
     own.unmount()
     const other = render(<BidsLaborBookPanel {...parts({ book: { rights: laborBookRights('estimator'), userId: 'u9' } })} />)
     await settle()
@@ -90,7 +90,7 @@ describe('BidsLaborBookPanel', () => {
     other.unmount()
     render(<BidsLaborBookPanel {...parts({ book: { rights: laborBookRights('assistant') } })} />)
     await settle()
-    expect(screen.queryByText('Add entry')).toBeNull()
+    expect(screen.queryByText('Add to labor book')).toBeNull()
     expect(screen.queryByTitle('Edit')).toBeNull()
     expect(screen.queryByText('Reset to robot')).toBeNull()
     expect(screen.getByText('read-only for your role')).toBeTruthy()
@@ -99,14 +99,14 @@ describe('BidsLaborBookPanel', () => {
   it('collapsed, it renders only its heading; with no book for the trade, it says so and offers nothing', async () => {
     const { unmount } = render(<BidsLaborBookPanel {...parts({ book: { sectionOpen: false } })} />)
     await settle()
-    expect(screen.getByText('Labor book')).toBeTruthy()
-    expect(screen.queryByText('Add entry')).toBeNull()
+    expect(screen.getByText('Labor hours for reference')).toBeTruthy()
+    expect(screen.queryByText('Add to labor book')).toBeNull()
     unmount()
     render(<BidsLaborBookPanel {...parts({ book: { book: null, entries: [] } })} />)
     await settle()
     expect(screen.getByText('This trade has no labor book yet — the robot seeds one.')).toBeTruthy()
-    expect(screen.queryByText('Add entry')).toBeNull()
-    expect(screen.queryByText('Entries (hrs per stage)')).toBeNull()
+    expect(screen.queryByText('Add to labor book')).toBeNull()
+    expect(screen.queryByText('Hours per fixture, by stage')).toBeNull()
   })
 
   it('the entry form shows the tab’s error, the robot’s numbers under an override, and locks Hours-are-per while the entry reads as a task', async () => {
