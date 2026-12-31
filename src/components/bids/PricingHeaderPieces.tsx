@@ -9,12 +9,19 @@
  *   load (v2.2367), or after the load failed, with Retry. Never the empty state, which would read
  *   as deleted work.
  */
+import { Truck, Check } from 'lucide-react'
 import type { PricingChip } from '../../lib/rfq/priceMatrixRequest'
 
 /** A chip that has something to say. The tab draws nothing for `none`. */
 export type PricingRfqChipState = Exclude<PricingChip, { kind: 'none' }>
 
-export function PricingRfqChip({ chip, onOpen }: { chip: PricingRfqChipState; onOpen: () => void }) {
+export function PricingRfqChip({ chip, onOpen, responses }: { chip: PricingRfqChipState; onOpen: () => void; responses?: { in: number; total: number } }) {
+  if (responses && chip.kind === 'desk' && chip.tone === 'green' && responses.total > 0 && responses.in === responses.total) {
+    return <button id="pricing-price-requests" type="button" title="Open the price-request desk" aria-label={`Supplier quotes · ${responses.in} of ${responses.total} received`} onClick={onOpen}>
+      <Truck size={16}/><span><span className="wb-long">Supplier </span>Quotes</span>
+      <span className="wb-replies"><Check size={13}/>{responses.in}/{responses.total}</span>
+    </button>
+  }
   return (
     <button
       type="button"

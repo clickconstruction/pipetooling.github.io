@@ -1,3 +1,4 @@
+import { EstimateHistory } from './EstimateHistory'
 import { EstimatingInsights, BidComparison, ShareButton, type Explore } from './EstimatingInsights'
 import type { Insight } from '../../lib/research/estimatingInsights'
 import { projectTypes, workTypes } from '../../lib/research/plumbingHistory'
@@ -531,6 +532,7 @@ export function BidTeamBoard(p: Props) {
                 <ReviewActions bid={b} part="details"/>
                 {!insight&&c.labels(b)}
               </div>
+              <EstimateHistory context="board" bid={b} onRevisit={()=>p.price(b)}/>
               {insight&&<BidComparison key={b.id} row={insight} rows={c.insights!} explore={explore} edit={()=>p.edit(b,{focus:'bidValue'})}/>}
               <div className="bt-line bc-context">{p.context(b)}{p.contact(b)}</div>
             </>}

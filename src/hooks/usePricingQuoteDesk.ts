@@ -142,6 +142,7 @@ export function usePricingQuoteDesk({
   return {
     // the header chip
     rfqChip,
+    responses: { in: deskRfqs.filter(r => r.status === 'quoted').length, total: deskRfqs.filter(r => r.status === 'sent' || r.status === 'quoted').length },
     openRobotChip,
     activePriceMatrixRequest,
     priceMatrixSupported,

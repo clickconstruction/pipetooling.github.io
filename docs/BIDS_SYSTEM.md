@@ -1064,6 +1064,8 @@ Opens print-friendly PDF view with comprehensive cost breakdown:
 
 ## Pricing Tab
 
+**Estimate history and pricing strategy.** The pricing card keeps supplier request status and tools together. Share with team and Print & export have separate buttons. A private decision snapshots the saved scenario grid, the target, a category and an optional reason in `bid_price_decisions`. Corrections append. History reads the original send log, recorded best effort and linked runs through `list_shadow_runs`. Scored money needs a sent date or a recorded best effort. Revisit invokes the existing session revision lock. Saving alone never applies the solver, records a best effort or changes the letter. Estimating Insights uses the last decision through the sent calendar day only if its target equals the board amount to the cent. This is an amount match, not proof of which draft was sent.
+
 ### Purpose
 Compare estimated costs to price book revenue and analyze profit margins. Helps ensure bids are profitable.
 

@@ -2805,6 +2805,15 @@ export default function Bids() {
           </div>
         )}
         <BidsPricingTab
+          robotReview={(() => {
+            const bid = selectedBidForPricing
+            if (!bid || !authUser || bid.estimator_id !== authUser.id || readOnly || twinUserIds.has(authUser.id) || !canWorkRobotAudits(myRole) || !peopleBidById.has(bid.id) || bid.robot_opt_out) return
+            const row = astra?.row?.(bid.id)
+            if (row?.hidden || row?.mine === false) return
+            const questions = robot.robotReads.questions === 'read' ? robot.openQuestionsByBidId.get(bid.id)?.length ?? 0 : 0
+            if (!questions && row?.state !== 'review') return
+            return { questions, open: () => tabSaving ? sayWaitForSave() : selectBidAndSyncUrl(bid,'robot') }
+          })()}
           permitComparisons={canPermits ? permitNews.comparisons : undefined}
           onOpenBidFlowDoor={openBidFlowDoor}
           bidFlowDoorAllowed={bidFlowDoorAllowed}

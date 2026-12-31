@@ -1,3 +1,5 @@
+import { priceStrategies, matchingStrategy } from '../../lib/bids/priceDecisions'
+import { useStrategyIndex } from '../../hooks/usePriceDecisions'
 import { EmptyState } from '../EmptyState'
 import { useContext, useState, useMemo, useRef, type ReactNode } from 'react'
 import {
@@ -823,7 +825,9 @@ export function EstimatingInsights({
   const [tab, setTab] = useState(initial.tab),
     [id, choose] = useState(initial.id || ''),
     [layer, setLayer] = useState(layers[0]!)
+  const strategies=useStrategyIndex()
   const blank = {
+    strategy: '',
     type: '',
     work: '',
     outcome: '',
@@ -872,6 +876,7 @@ export function EstimatingInsights({
     const ids = new Set(initial.ids)
     return rows.filter(
       (r) =>
+        (!f.strategy || (strategies && (matchingStrategy(strategies.get(r.id)??[],r.b.bid_date_sent,r.price)??'No matched strategy')===f.strategy)) &&
         (!f.selection || ids.has(r.id)) &&
         (!f.type || f.type === (r.category || 'Unlabeled')) &&
         (!f.work || f.work === (r.work || 'Unlabeled')) &&
@@ -895,7 +900,7 @@ export function EstimatingInsights({
           .toLowerCase()
           .includes(f.q.toLowerCase().trim()),
     )
-  }, [rows, f, initial.ids, cutoff])
+  }, [rows, f, initial.ids, cutoff, strategies])
   const s = summary(a)
   const pick = (key: keyof typeof blank, label: string, values: string[]) => (
     <select aria-label={label} value={String(f[key])} onChange={(e) => set({ ...f, [key]: e.target.value })}>
@@ -1001,6 +1006,8 @@ export function EstimatingInsights({
             {pick('type', 'All types', [...projectTypes, 'Unlabeled'])}
             {pick('work', 'All work', [...workTypes, 'Unlabeled'])}
             {pick('outcome', 'All outcomes', stages)}
+            {strategies && <span title="Matches the saved target to the board value through the sent date. Later revisions are excluded.">{pick('strategy', 'All pricing strategies', [...priceStrategies, 'No matched strategy'])}</span>}
+            {strategies===null && <small>Pricing strategies unavailable</small>}
             {pick('period', 'All dates', ['90', '180', '365'])}
             <button
               type="button"
