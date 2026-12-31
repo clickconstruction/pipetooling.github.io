@@ -127,5 +127,68 @@ export function shortenedLabelsNote(picked: ReadonlyArray<{ id: string; label: s
   if (!first) return null
   const more = short.length - 1
   const lead = `${first.label} prints as ${labelPrintName(names, first)}${more > 0 ? `, and ${more} more like it` : ''}.`
-  return `${lead} A label carries the letter and number alone.`
+  return `${lead} The large type shows just the letters and number.`
 }
+
+/**
+ * Exclusive row ends for the printed sheets of one container. Keep the last part
+ * with the writing space so a continuation never contains just blank lines.
+ * Null means even a single row or an empty label's writing grid cannot fit.
+ */
+export function labelSheetEnds(heights: readonly number[], filled: number, available: number): number[] | null {
+  if (available <= 0 || heights.some((h, i) => i < filled && h > available)) return null
+  if (!filled) return heights.reduce((sum, h) => sum + h, 0) <= available ? [heights.length] : null
+  // Only an unusually tall last part can crowd out even the blank lines on
+  // a sheet of its own. Keep every part and as many spare lines as fit.
+  let end = filled
+  let last = heights[filled - 1]!
+  while (end < heights.length && last + heights[end]! <= available) {
+    last += heights[end]!
+    end++
+  }
+  const ends: number[] = []
+  let used = 0
+  for (let i = 0; i < filled; i++) {
+    const height = i === filled - 1 ? last : heights[i]!
+    if (used && used + height > available) {
+      ends.push(i)
+      used = 0
+    }
+    used += height
+  }
+  return [...ends, end]
+}
+
+type MeasuredLabel = {
+  id: string
+  label: string
+  heights: number[]
+  filled: number
+  available: number
+}
+
+/** A hold applies to a whole container. A repeated stencil or short code
+ * never decides which table is sent to print or which box gets a mark. */
+export function paperLabelPlan(labels: readonly MeasuredLabel[]) {
+  const sheets = new Map<string, number[]>()
+  const held: { id: string; reason: string }[] = []
+  for (const [index, { id, label, heights, filled, available }] of labels.entries()) {
+    const ends = labelSheetEnds(heights, filled, available)
+    if (ends) {
+      sheets.set(id, ends)
+      continue
+    }
+    const row = heights.findIndex((height, i) => i < filled && height > available)
+    const issue = available <= 0 ? 'The heading is too tall.'
+      : row < 0 ? 'The heading leaves too little room for writing.'
+      : `The heading and part ${row + 1} cannot fit on one Letter sheet.`
+    const fix = row >= 0 && available > 0
+      ? 'Shorten the part details, job name, label or location.'
+      : 'Shorten the job name, label or location.'
+    const name = label.length > 24 ? label.slice(0, 24) + '…' : label
+    held.push({ id, reason: `Selected label ${index + 1}, ${name} (${boxCodeWords(id)}). ${issue} ${fix}` })
+  }
+  return { sheets, ready: Array.from(sheets.keys()), held }
+}
+
+export type PaperLabelPlan = ReturnType<typeof paperLabelPlan>

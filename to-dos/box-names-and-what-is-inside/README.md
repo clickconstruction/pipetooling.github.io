@@ -106,7 +106,7 @@ the name.
 | 2 · what is in it (built, v2.7348) | The column. Kernel `boxLine.ts` (the line from the parts, a person's words over it). The box's screen, both lists, the office card, the search, the scanned page, the Print labels chips. Words typed into a name land here | M |
 | | **Ten-box trial passed** according to the owner, 2026-12-13. | |
 | 3 · tidy the old names | The window, its batch and its holds | S |
-| 4 · the line on a label | Only if call 4 says to print it | S |
+| 4 · the line on a label | Loose piles on paper only. In review on `codex/loose-pile-paper-label` | S |
 
 **Where it plugs in:** `onSite.ts` (`nextLabel`), `editBox.ts` and `EditBoxForm.tsx` (the name field),
 `TallyOnSiteTab.tsx` (`AddContainerSheet`, the rows, the box's header), `JobsMaterialsTab.tsx` (the Add row,

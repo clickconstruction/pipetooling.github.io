@@ -99,7 +99,7 @@ export function sheetPressLabel(n: number): string {
  * needs. Tape is named for the printer on the desk, since a chip that read *Tape* told nobody it meant the P-touch.
  */
 export const LABEL_OUTPUTS: Record<LabelFormat, { name: string; words: string }> = {
-  sheet: { name: 'Paper sheet', words: 'One Letter page a box, with lines to write on. Any printer.' },
+  sheet: { name: 'Paper sheet', words: 'Letter sheets with lines to write on. Long lists continue on numbered sheets.' },
   tape: { name: 'Brother tape', words: 'One strip a box for the P-touch, for boxes that sit in the sun.' },
 }
 
@@ -181,7 +181,7 @@ export function labelCountWords(format: LabelFormat, n: number, one: boolean, co
     return one ? `${copies} strips of this box: the QR, the stencil and the code.` : `${n} ${n === 1 ? 'box' : 'boxes'}, ${copies} strips each. ${n * copies} strips.`
   }
   if (format === 'tape') return one ? 'One strip: the QR, the stencil and the code.' : `${n} ${n === 1 ? 'box' : 'boxes'}, one strip each.`
-  return one ? 'One sheet: the stencil, the code, and the lines to write on.' : `${n} ${n === 1 ? 'label' : 'labels'}, one a sheet. The camera opens the box from the code.`
+  return one ? 'Long lists continue on numbered sheets.' : `${n} ${n === 1 ? 'label' : 'labels'}. Long lists continue on numbered sheets.`
 }
 
 /** The guide that holds the tape printer's setup, and the heading the window's link opens on. */
