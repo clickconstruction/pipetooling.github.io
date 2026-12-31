@@ -15,7 +15,8 @@ export type Status = {
   state: 'empty' | 'available' | 'running' | 'held' | 'waiting' | 'changed' | 'done'
   automatic?: boolean
   partial?: {
-    items: { item: string; qty: number; unit: string; page: number; source: string; amount: number | null }[]
+    scales?: string
+    items: { plot?: string; item: string; qty: number; unit: string; page: number; source: string; amount: number | null }[]
     building: number
     travel: number
     hours: number

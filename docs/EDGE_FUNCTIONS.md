@@ -7263,6 +7263,9 @@ The endpoint gets the Anthropic key from the existing Model keys setting. Fable 
 
 Deploy with `supabase functions deploy fable-estimate`. The function verifies staff bearers and the scheduler separately.
 The scheduler checks a complete list of batch metadata before recovering an interrupted upload. Apply migration 20261231070921 to keep unpriced results private while held. Apply migration 20261231061051 for pickup and polling. The app reads completion through fable_bid after migration 20261231045404.
+Fable requests independent fixture centers, traced runs and dimension references with the takeoff.
+The response limit is 128000 tokens.
+Model drawings never enter the other estimator’s request.
 
 ### model-config
 

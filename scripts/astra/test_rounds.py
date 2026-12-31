@@ -100,6 +100,17 @@ class CountSources(unittest.TestCase):
         self.assertNotIn("planCheck", priced["items"][0])
         self.assertEqual(priced["items"][1]["planCheck"], {"cost": "Verify L1 carrier in P2."})
 
+    def test_separate_geometry_survives_pricing_and_bad_plot_is_ignored(self):
+        row = dict(ref=0, section="other", page=1, qty=2, hours=1, book=1, plot="1:12,35 18,29")
+        ev = {"pages": 1, "book": {"1": "Drain"}, "fixtures": []}
+        value = dict(kind="estimate", scales="1:0,50,10,50,5", sheets=["P1"],
+                     items=[row, dict(row, plot="<script>")])
+        sealed = rounds.prepare_bid(value, ev, 0)
+        self.assertEqual(sealed["scales"], "1:0,50,10,50,5")
+        self.assertEqual(sealed["items"][0]["plot"], "1:12,35 18,29")
+        self.assertNotIn("plot", sealed["items"][1])
+        self.assertEqual(sealed["items"][1]["qty"], 2)
+
     def test_large_drafts_keep_issues_before_optional_summaries(self):
         check = dict(comparison="A" * 230, cost="Verify carrier")
         rows = [dict(DRAFT["lines"][0], source="S" * 150, planCheck=check) for _ in range(140)]

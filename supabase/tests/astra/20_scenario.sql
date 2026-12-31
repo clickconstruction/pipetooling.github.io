@@ -122,10 +122,10 @@ BEGIN
   ASSERT t#>>'{counts,lines,0,count}'='2' AND t#>>'{history,0,answer}'='Include it';
   ASSERT astra_round(k(5),t||'{"op":"pulse","step":"pricing"}')->>'state'='active';
   p:=t||jsonb_build_object('op','finish','result',jsonb_build_object('kind','estimate','pages',1,
-    'sheets',jsonb_build_array('P1 checked'),'basis','On site','crew',2,'scheduledDays',0,'miles',12.5,
+    'scales','1:0,0,50,0,10','sheets',jsonb_build_array('P1 checked'),'basis','On site','crew',2,'scheduledDays',0,'miles',12.5,
     'items',jsonb_build_array(
      jsonb_build_object('ref',1,'section','fixture','page',1,'item','Lav','entry',lav,'qty',2,
-       'source','P1','method','counted','match','proxy','hours',14,'rate',1),
+       'source','P1','method','counted','match','proxy','hours',14,'rate',1,'plot','1:1,2 3,4'),
      jsonb_build_object('ref',0,'section','fitting','page',1,'item','Tie-in','entry',lav,'qty',1,
        'source','P1','method','counted','match','proxy','hours',3)),'total',1));
   ASSERT astra_round(k(5),jsonb_set(p,'{result,items,0,qty}','3'))->>'state'='invalid';
@@ -138,6 +138,8 @@ BEGIN
   a:=astra_bid(k(10));
   ASSERT a->>'state'='review' AND (a#>>'{result,estimate,total}')::numeric=amt*3+round(tr*25,2);
   ASSERT a#>>'{result,estimate,days}'='2';
+  ASSERT a#>>'{result,estimate,scales}'='1:0,0,50,0,10';
+  ASSERT a#>>'{result,estimate,items,0,plot}'='1:1,2 3,4';
   ASSERT EXISTS(SELECT FROM twin_shadow_runs WHERE reference_bid_id=k(10) AND status='locked' AND locked_total=amt*3+round(tr*25,2));
   ASSERT NOT EXISTS(SELECT FROM bids_count_rows WHERE bid_id=k(10));
   ASSERT (SELECT count(*)=3 AND bool_and(NOT y.is_fixed_price) AND round(sum(x.count*y.unit_price_override),2)=amt*3+round(tr*25,2)
