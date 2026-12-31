@@ -12,7 +12,7 @@
  * and the press's arguments are `deliveryArrival.ts`. The database decides who may press and what a press changes
  * (`delivery_arrive`), and a refusal is shown in its own words.
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { EmptyState } from '../EmptyState'
 import { PhoneSheet } from '../PhoneSheet'
 import { TicketPress } from '../tickets/TicketPress'
@@ -115,8 +115,21 @@ export interface DeliveryArrivalSheetProps {
 
 const tellOfficeOverSupabase = (arrivalId: string): Promise<JobTold | null> => tellOfficeOfShortLoad(supabase, arrivalId)
 
-export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onChanged, onClose, io = supabaseDeliveryArrivalIo, today = todayYmdInAppTz(), now = Date.now, askFix = requestMyFix, fixWaitMs = ARRIVAL_FIX_WAIT_MS, ticketIo, ticketCaptureIo, onLanded, tellOffice = tellOfficeOverSupabase }: DeliveryArrivalSheetProps) {
-  const [shown] = useState(() => [...loads])
+export default function DeliveryArrivalSheet(props: DeliveryArrivalSheetProps) {
+  // The frozen loads and any pending retry belong to the opening job and viewer, even if the caller keeps us mounted.
+  const { jobId, userId, loads, onClose } = props
+  const [opening, setOpening] = useState<Pick<DeliveryArrivalSheetProps, 'jobId' | 'userId' | 'loads'> | null>(() => ({ jobId, userId, loads: [...loads] }))
+  const current = opening?.jobId === jobId && opening.userId === userId
+  useLayoutEffect(() => {
+    if (opening && !current) {
+      setOpening(null)
+      onClose()
+    }
+  }, [opening, current, onClose])
+  return current ? <OpenArrivalSheet {...props} loads={opening.loads} /> : null
+}
+
+function OpenArrivalSheet({ jobId, loads: shown, userId, byName, onChanged, onClose, io = supabaseDeliveryArrivalIo, today = todayYmdInAppTz(), now = Date.now, askFix = requestMyFix, fixWaitMs = ARRIVAL_FIX_WAIT_MS, ticketIo, ticketCaptureIo, onLanded, tellOffice = tellOfficeOverSupabase }: DeliveryArrivalSheetProps) {
   const [states, setStates] = useState<Record<string, LoadState>>({})
   const stateOf = (key: string): LoadState => states[key] ?? START
   const patch = (key: string, next: Partial<LoadState>) => setStates((all) => ({ ...all, [key]: { ...(all[key] ?? START), ...next } }))

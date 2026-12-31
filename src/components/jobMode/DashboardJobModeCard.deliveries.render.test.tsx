@@ -6,7 +6,7 @@
  * (`DeliveryArrivalSheet.render.test.tsx`); this holds the card's wiring. Every name is made up.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { forgetJobDeliveries } from '../../hooks/useJobDeliveries'
 import { loadAhead } from '../../test/loadAhead'
 
@@ -15,6 +15,8 @@ loadAhead(() => import('../documentBuilder/DocumentBuilderFlow'))
 loadAhead(() => import('../../lib/materials/deliveryArrivalIo'))
 
 const JOB_C = '00000000-0000-0000-0000-00000000cccc'
+const JOB_D = '00000000-0000-0000-0000-00000000dddd'
+const viewer = { id: 'u1', readOnly: false }
 const LOAD = { source: 'wait', wait_id: 'w-iron', line_ids: [], project_id: 'p-1', title: 'Cast iron, level 2', from: 'Larkspur Supply', expected_on: '2026-12-08', short: null }
 const scenario: { openSession: Record<string, unknown> | null; role: string; tail: unknown[]; pending: unknown[]; siteBoxes: number; loads: unknown[]; pressed: Array<Record<string, unknown>> } = {
   openSession: { id: 'sess-1', job_ledger_id: JOB_C, bid_id: null },
@@ -35,7 +37,7 @@ vi.mock('../../lib/supabase', () => {
     builder.maybeSingle = () => { single = true; return builder }
     const result = () => {
       if (table === 'delivery_arrivals') return Promise.resolve({ data: scenario.pending, error: null })
-      if (table === 'job_schedule_blocks') return Promise.resolve({ data: [{ id: 'blk-3', job_id: JOB_C, time_start: '14:00', time_end: '17:00', jobs_ledger: { hcp_number: '503', click_number: null, job_name: 'Smoke Job 3', job_address: '3 Test St', service_type_id: null } }], error: null, count: 0 })
+      if (table === 'job_schedule_blocks') return Promise.resolve({ data: [{ id: 'blk-3', job_id: scenario.openSession?.job_ledger_id, time_start: '14:00', time_end: '17:00', jobs_ledger: { hcp_number: '503', click_number: null, job_name: 'Smoke Job 3', job_address: '3 Test St', service_type_id: null } }], error: null, count: 0 })
       if (table === 'clock_sessions') return single ? Promise.resolve({ data: scenario.openSession, error: null, count: 0 }) : Promise.resolve({ data: [], error: null, count: 0 })
       // The head count behind the Materials on site press: the live boxes on the job's site.
       if (table === 'job_containers') return Promise.resolve({ data: null, error: null, count: scenario.siteBoxes })
@@ -59,14 +61,19 @@ vi.mock('../../lib/supabase', () => {
   }
   return { supabase: { from: (t: string) => makeBuilder(t), channel, removeChannel: () => undefined, rpc: (name: string, args?: Record<string, unknown>) => { if (name === 'delivery_arrive') scenario.pressed.push(args ?? {}); return Promise.resolve({ data: name === 'delivery_loads_for_job' ? scenario.loads : name === 'delivery_arrive' ? 'arr-1' : null, error: null }) }, functions: { invoke: () => Promise.resolve({ data: { ok: true }, error: null }) }, auth: { getSession: () => Promise.resolve({ data: { session: null } }) } } }
 })
-vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, role: scenario.role, profileName: 'Luis Ortega' }) }))
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: viewer.id }, readOnly: viewer.readOnly, role: scenario.role, profileName: 'Luis Ortega' }) }))
 // The details and the look on arrival are their own components with their own tests.
 vi.mock('./JobModeDetailsSection', () => ({ default: ({ jobId }: { jobId: string }) => <div data-testid="job-mode-details">{jobId}</div> }))
 vi.mock('./JobModeArrivalCheck', () => ({ JobModeArrivalCheck: () => null }))
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   forgetJobDeliveries()
+  viewer.id = 'u1'
+  viewer.readOnly = false
+  scenario.role = 'primary'
+  scenario.openSession = { id: 'sess-1', job_ledger_id: JOB_C, bid_id: null }
   scenario.loads = [LOAD]
   scenario.pressed = []
   scenario.pending = []
@@ -74,16 +81,23 @@ afterEach(() => {
 
 async function mount() {
   const { renderWithProviders } = await import('../../test/renderSmokeMocks')
-  const { UpdateFocusOpenerBridgeProvider } = await import('../../contexts/UpdateFocusOpenerBridgeContext')
+  const { UpdateFocusOpenerBridgeProvider, useUpdateFocusOpenerBridge } = await import('../../contexts/UpdateFocusOpenerBridgeContext')
   const { LedgerDisplayPrefixProvider } = await import('../../contexts/LedgerDisplayPrefixContext')
   const { default: DashboardJobModeCard } = await import('./DashboardJobModeCard')
-  renderWithProviders(
+  function RefreshDay() {
+    const { notifySessionChanged } = useUpdateFocusOpenerBridge()
+    return <button onClick={notifySessionChanged}>Refresh day</button>
+  }
+  const draw = () => (
     <UpdateFocusOpenerBridgeProvider>
-      <LedgerDisplayPrefixProvider authUserId="u1">
-        <DashboardJobModeCard userId="u1" onLeaveReport={() => {}} onTurnaway={() => {}} canClockOut />
+      <RefreshDay />
+      <LedgerDisplayPrefixProvider authUserId={viewer.id}>
+        <DashboardJobModeCard userId={viewer.id} onLeaveReport={() => {}} onTurnaway={() => {}} canClockOut />
       </LedgerDisplayPrefixProvider>
-    </UpdateFocusOpenerBridgeProvider>,
+    </UpdateFocusOpenerBridgeProvider>
   )
+  const view = renderWithProviders(draw())
+  return () => view.rerender(draw())
 }
 
 // The whole Job Mode card mounts in each case, so each case has 15 s rather than the default 5.
@@ -99,6 +113,60 @@ describe('DashboardJobModeCard — a delivery arrives today', { timeout: 15_000 
     fireEvent.click(within(sheet).getByRole('button', { name: 'All of it is here' }))
     await within(sheet).findByTestId('arrival-kept')
     expect(scenario.pressed).toEqual([expect.objectContaining({ p_job_id: JOB_C, p_source: 'wait', p_wait_id: 'w-iron', p_answer: 'all' })])
+  })
+
+  it.each(['job', 'viewer', 'role', 'read-only', 'same view'])('keeps a delayed manual receipt only for its original view: %s', async (change) => {
+    scenario.loads = [{ ...LOAD, source: 'order', wait_id: null, line_ids: ['item-1'] }]
+    const { supabaseDeliveryArrivalIo: io } = await import('../../lib/materials/deliveryArrivalIo')
+    const store = await import('../../lib/materials/onSiteStore')
+    const refresh = vi.spyOn(store, 'loadJob').mockResolvedValue(undefined)
+    let finish!: () => void
+    const delayed = new Promise<null>((resolve) => { finish = () => resolve(null) })
+    if (!io.receipt) throw new Error('The arrival sheet must check the receipt before retrying.')
+    const receipt = vi.spyOn(io as Required<Pick<typeof io, 'receipt'>>, 'receipt').mockResolvedValueOnce(null).mockReturnValueOnce(delayed)
+    const land = vi.spyOn(io, 'land').mockRejectedValueOnce(new Error('Lost reply')).mockResolvedValueOnce({ landed: 2, order: 'Test receipt', why: null })
+    const redraw = await mount()
+    const line = await screen.findByTestId('job-mode-on-this-job-now')
+    fireEvent.click(await within(line).findByRole('button', { name: 'It’s here: say a delivery came' }))
+    const sheet = await screen.findByTestId('delivery-arrival-sheet')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'All of it is here' }))
+    const retry = await within(sheet).findByRole('button', { name: 'Retry inventory' })
+    fireEvent.click(retry)
+    expect(receipt).toHaveBeenCalledTimes(2)
+    expect(land).toHaveBeenCalledTimes(1)
+    expect(within(sheet).getByText('Checking the saved delivery…')).toBeTruthy()
+
+    const same = change === 'same view'
+    const target = screen.getByRole('button', { name: 'Refresh day' })
+    async function transition(away: boolean) {
+      if (change === 'job' || same) {
+        const job = away && !same ? JOB_D : JOB_C
+        scenario.openSession = { id: 'sess-1', job_ledger_id: job, bid_id: null }
+        fireEvent.click(target)
+        await waitFor(() => expect(screen.getByTestId('job-mode-details').textContent).toBe(job))
+      } else {
+        if (change === 'viewer') viewer.id = away ? 'u2' : 'u1'
+        if (change === 'role') scenario.role = away ? 'master_technician' : 'primary'
+        if (change === 'read-only') viewer.readOnly = away
+        redraw()
+      }
+    }
+    await transition(true)
+    const presentAfterChange = sheet.isConnected
+    if (!same) await transition(false)
+    const pendingAfterReturn = screen.queryByText('Checking the saved delivery…') !== null
+    target.focus()
+    expect(document.activeElement).toBe(target)
+    await act(async () => finish())
+    expect({
+      presentAfterChange, pendingAfterReturn, retryConnected: retry.isConnected,
+      posts: land.mock.calls.length, refreshes: refresh.mock.calls.length,
+      result: !!screen.queryByText(/Test receipt/), focusKept: document.activeElement === target,
+    }).toEqual({
+      presentAfterChange: same, pendingAfterReturn: same, retryConnected: false,
+      posts: same ? 2 : 1, refreshes: same ? 1 : 0, result: same, focusKept: true,
+    })
+    expect(scenario.pressed).toHaveLength(1)
   })
 
   it('shows only my unfinished post on this job after the due list clears', async () => {

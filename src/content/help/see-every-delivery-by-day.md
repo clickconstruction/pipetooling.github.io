@@ -17,7 +17,9 @@ Nothing new is kept for this list. The list reads two things the app already has
 - A delivery on a GC job's schedule. The guide is [track what the work waits on](/help/track-what-the-work-waits-on).
 - A line marked ordered on a bid's order log. The guide is [the procurement log](/help/build-a-submittal-package#the-procurement-log).
 
-The lines of one purchase order due the same day show as one load. The load is named by its first line.
+Lines on one bid with the same supplier number and due day show as one load. A line with no number stands alone. The first line names the load.
+
+**Linked order** shows the order picked in Procure, if you can see it. The name stays hidden during a refresh until the app can read it again. **Supplier ref** is the number someone typed. With no pick, that number can still match one order by name when the load comes. If the row says **Different orders linked**, check the lines in Procure. Two picks on one load stop the parts from going into stock.
 
 ## Read the list
 
@@ -63,7 +65,7 @@ Cedar Hollow Lofts. Rough-in, level 2 starts tomorrow and cannot without it.
 {{button:blue|Call the rep}} Dana Whitlow at Larkspur Supply
 :::
 
-A load that came stays on the list for the day it came. After that day you find it on the site's ledger.
+A load that came stays on the list for the day it came. After that day, check the site’s ledger for parts added to stock.
 
 ## Say a load came
 
@@ -95,9 +97,17 @@ An estimator who is not on the load's job cannot press. The sheet says so.
 
 ## If parts did not show up
 
-A whole load from one matched order puts the parts in **Unsorted**. If you took it in and the update stopped, look above the list for the order and time. A retry can still show up the next day.
+**In** means the load came. It does not show that parts went into stock. Check the note under the order. If stock is not confirmed, ask the office to check the job first.
+
+The first whole load that posts adds the full order to **Unsorted** once on that job. Another load can have the same order on a different day. If the order already posted, do not add those parts again.
+
+The note says when the update is pending. If you took it in and the update stopped, look above the list for **Delivery**. Check the job, date and arrival time before you retry. A retry can still show up the next day.
 
 Check the job first. If the parts already came in from the bill, leave them alone. Otherwise press **Retry inventory**. The app keeps the same arrival. [See how it matches an order](/help/say-a-delivery-came#when-the-parts-land-in-unsorted).
+
+If you use the keyboard, focus stays on the button as the app checks the receipt. If the button goes away, focus moves to the result unless you moved elsewhere.
+
+Stay on the delivery while the app checks the receipt. If you leave during that check, the retry stops. An update already sent can still finish. When you return, check the stock note before trying again.
 
 ## Call the rep
 

@@ -18,6 +18,7 @@ vi.mock('../../hooks/useAuth', async () => {
   const m = await import('../../test/renderSmokeMocks')
   return m.useAuthModuleMock({ role: 'assistant' })
 })
+vi.mock('../../lib/materials/onSiteStore', () => ({ loadJob: vi.fn() }))
 // The arrival sheet's ticket camera is the Ticket press, which has its own tests.
 vi.mock('../tickets/TicketPress', () => ({ TicketPress: () => <span data-testid="ticket-press" /> }))
 // The mock-up's day: Tue Dec 8 2026.
@@ -49,6 +50,24 @@ const rowOf = (title: string) => screen.getAllByTestId('delivery-row').find((r) 
 afterEach(() => cleanup())
 
 describe('MaterialsDeliveriesTab', () => {
+  it('shows the order under the correct load and refreshes inventory without another arrival after retry', async () => {
+    const item = { ...LOADS[1]!, orderInfo: { label: 'Linked order · East wing · Supplier ref 88', conflict: false } }
+    const read = vi.fn().mockResolvedValueOnce([{ ...item, inventoryNote: 'Inventory update pending for this receipt.' }, LOADS[0]])
+      .mockResolvedValue([{ ...item, inventoryNote: 'This receipt posted the whole order to Unsorted.' }, LOADS[0]])
+    const arrivalIo: DeliveryArrivalIo = {
+      loads: vi.fn(), arrive: vi.fn(), setTicket: vi.fn(), land: vi.fn(async () => ({ landed: 1, order: 'East wing', why: null })),
+      pending: vi.fn(async () => [{ id: 'r', order: 'East wing', jobId: 'job-cedar', jobName: 'Cedar', on: TODAY, at: TODAY + 'T15:15:00Z' }]),
+    }
+    mount({ read }, arrivalIo)
+    await screen.findByText(/Inventory update pending for this receipt/)
+    expect(rowOf('Water heaters').textContent).toContain('Linked order · East wing · Supplier ref 88')
+    expect(rowOf('Cast iron').textContent).not.toContain('Supplier ref')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry inventory' }))
+    await screen.findByText('This receipt posted the whole order to Unsorted.')
+    expect(arrivalIo.arrive).not.toHaveBeenCalled()
+    expect(arrivalIo.land).toHaveBeenCalledTimes(1)
+  })
+
   it('reopens a saved receipt across days without posting on read or recording another arrival', async () => {
     const land = vi.fn(async () => ({ landed: 0, order: null, why: 'changed' as const }))
     const pending = vi.fn(async () => [{ id: 'past-1', order: 'PO-18', jobId: 'job-cedar', jobName: 'Cedar', on: '2026-12-02', at: '2026-12-02T12:00:00Z' }])

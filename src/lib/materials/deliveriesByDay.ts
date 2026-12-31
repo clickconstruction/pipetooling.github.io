@@ -80,6 +80,10 @@ export interface DeliveryLoad {
   projectId: string | null
   /** An order's lines on the procurement log, every one, for the write. Empty for a wait. */
   lineIds: string[]
+  /** Current Procure link. The supplier reference is separate, even when both have the same spelling. */
+  orderInfo?: { label: string; conflict: boolean; visibleId?: string }
+  /** Only an exact whole-load receipt can establish what happened to inventory. */
+  inventoryNote?: string
   /** Who brings it: the supply house, or the name the wait was given. */
   from: string
   /** The day it was ordered, or its purchase order was sent. Null: not yet. */

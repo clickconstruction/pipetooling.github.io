@@ -28,7 +28,7 @@ async function anyDue(today: string): Promise<boolean> {
 
 async function loads(today: string): Promise<DeliveryLoad[]> {
   const { supabaseDeliveryLoadsIo } = await import('../materials/deliveryLoadsIo')
-  return supabaseDeliveryLoadsIo.read(today)
+  return supabaseDeliveryLoadsIo.read(today, false)
 }
 
 export const loadsToCallIo: LoadsToCallIo = { anyDue, loads }

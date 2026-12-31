@@ -8,7 +8,7 @@
  * supply house it can name. The rows become loads in `deliveryLoads.ts`. Last it reads what the phone's press kept
  * for those loads' jobs (`delivery_arrivals`, PR 3b), which `withArrivals` lays onto them: the hour a load came, and
  * who said some is missing. A reader the table does not answer reads none, and the list is as it was. Nothing here
- * decides anything.
+ * changes inventory. The tab also reads the linked order names and receipt markers. The Dashboard skips them.
  *
  * The write is Set the day: a wait's expected day (`waitStepOf`, the Schedule window's own step) or the expected
  * day of an order's lines, which is the column Submittals → Procure writes.
@@ -21,12 +21,13 @@ import { withSupabaseRetry, type SupabaseClientResult } from '../../utils/errorH
 import { waitStepOf } from '../gc/schedule/writes'
 import { stageDatesFromJob, type StageDates } from '../submittals/procurementLog'
 import { loadDayWrite, type DeliveryLoad } from './deliveriesByDay'
+import { withOrderLabels, withInventoryNotes, type OrderReceipt } from './deliveryOrderLabel'
 import { withArrivals, type ArrivalRowLite } from './deliveryArrival'
 import { barsToName, orderLineFacts, orderLoads, repLookups, waitLoads, withReps, type BarLite, type HouseAccountLite, type HouseContactLite, type HouseLite, type OrderBidLite, type OrderJobLite, type OrderLineLite, type SubmittalItemLite, type SubmittalPartLite, type SubmittalRevLite, type WaitLite } from './deliveryLoads'
 
 export type DeliveryLoadsIo = {
   /** Every load the reader can see that is not in, or that came today. */
-  read: (today: string) => Promise<DeliveryLoad[]>
+  read: (today: string, showOrders?: boolean) => Promise<DeliveryLoad[]>
   /** Set the day a load is due. It throws with the reason when nothing was changed. */
   setDay: (load: DeliveryLoad, day: string) => Promise<void>
 }
@@ -88,11 +89,11 @@ async function readWaitLoads(today: string): Promise<DeliveryLoad[]> {
 }
 
 /** The procurement log's ordered lines not delivered, or delivered today, as loads. */
-async function readOrderLoads(today: string, housesRead: Promise<HouseLite[]>): Promise<DeliveryLoad[]> {
+async function readOrderLoads(today: string, housesRead: Promise<HouseLite[]>, showOrders: boolean): Promise<DeliveryLoad[]> {
   const lines = await paged<OrderLineLite>('read the ordered lines', (from, to) =>
     supabase
       .from('bid_procurement_items')
-      .select('id, bid_id, label, tag, part_key, po_ref, stage, ordered_on, expected_on, delivered_on, sort_order, created_at')
+      .select('id, bid_id, label, tag, part_key, po_ref, purchase_order_id, stage, ordered_on, expected_on, delivered_on, sort_order, created_at')
       .not('ordered_on', 'is', null)
       .or(`delivered_on.is.null,delivered_on.eq.${today}`)
       .order('id')
@@ -100,6 +101,7 @@ async function readOrderLoads(today: string, housesRead: Promise<HouseLite[]>): 
   )
   if (lines.length === 0) return []
   const bidIds = ids(lines.map((l) => l.bid_id))
+  const names = showOrders ? readOrderNames(lines) : null
   // A line typed by hand names itself. A tag's or a part's line is named, and its house found, from the bid's submittals.
   const named = lines.filter((l) => !l.label.trim() && (l.tag?.trim() || l.part_key?.trim()))
   const [jobs, revisions, parts] = await Promise.all([
@@ -124,7 +126,19 @@ async function readOrderLoads(today: string, housesRead: Promise<HouseLite[]>): 
     ),
   ])
   const stageDates = new Map<string, StageDates>(jobIds.map((jobId) => [jobId, stageDatesFromJob(fixtures.filter((f) => f.job_id === jobId), windows.filter((w) => w.job_id === jobId))]))
-  return orderLoads(lines, { jobs, bids: await bidsRead, stageDates, lines: orderLineFacts(named, { revisions, items, parts, houses: await housesRead }) }, today)
+  const loads = orderLoads(lines, { jobs, bids: await bidsRead, stageDates, lines: orderLineFacts(named, { revisions, items, parts, houses: await housesRead }) }, today)
+  return names ? withOrderLabels(loads, lines, await names) : loads
+}
+
+/** Only linked IDs, under the viewer's own policies. A failed lookup must not hide a delivery. */
+async function readOrderNames(lines: OrderLineLite[]) {
+  try {
+    const rows = await pagedIn<{ id: string; name: string | null }>('read the linked purchase orders', ids(lines.map(l => l.purchase_order_id)),
+      (chunk, from, to) => supabase.from('purchase_orders').select('id, name').in('id', chunk).order('id').range(from, to))
+    return new Map(rows.map(r => [r.id, r.name?.trim() ?? '']))
+  } catch {
+    return null
+  }
 }
 
 /** Each load with the rep the supply houses keep for it: two reads, and none when no load names a house on file. */
@@ -139,22 +153,27 @@ async function readReps(loads: ReadonlyArray<DeliveryLoad>, houses: ReadonlyArra
 }
 
 /** What the phone's press kept on the loads' jobs: one read, and none when no load has a job on the ledger. */
-async function readArrivals(loads: ReadonlyArray<DeliveryLoad>): Promise<ArrivalRowLite[]> {
-  return pagedIn<ArrivalRowLite>('read the arrivals', ids(loads.map((l) => l.jobId)), (chunk, from, to) =>
+async function readArrivals(loads: ReadonlyArray<DeliveryLoad>, showOrders: boolean): Promise<OrderReceipt[]> {
+  if (!showOrders) return pagedIn<ArrivalRowLite>('read the arrivals', ids(loads.map((l) => l.jobId)), (chunk, from, to) =>
     supabase.from('delivery_arrivals').select('id, source, wait_id, line_ids, arrived_at, arrived_on, answer, missing, by_name').in('job_id', chunk).order('id').range(from, to),
+  )
+  return pagedIn<OrderReceipt>('read the arrivals', ids(loads.map((l) => l.jobId)), (chunk, from, to) =>
+    supabase.from('delivery_arrivals').select('id, source, job_id, wait_id, line_ids, arrived_at, arrived_on, answer, missing, by_name, landed_at, landed_order_id, pending_inventory').in('job_id', chunk).order('id').range(from, to),
   )
 }
 
 const isDay = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v)
 
 export const supabaseDeliveryLoadsIo: DeliveryLoadsIo = {
-  read: async (today) => {
+  read: async (today, showOrders = true) => {
     // The day goes into a filter's text, so it is checked to be a day first.
     if (!isDay(today)) throw new Error('The list needs today’s date to read the deliveries.')
     const housesRead = paged<HouseLite>('read the supply houses', (from, to) => supabase.from('supply_houses').select('id, name').order('id').range(from, to))
-    const [houses, fromWaits, fromOrders] = await Promise.all([housesRead, readWaitLoads(today), readOrderLoads(today, housesRead)])
+    const [houses, fromWaits, fromOrders] = await Promise.all([housesRead, readWaitLoads(today), readOrderLoads(today, housesRead, showOrders)])
     const loads = await readReps([...fromWaits, ...fromOrders], houses)
-    return withArrivals(loads, await readArrivals(loads))
+    const arrivals = await readArrivals(loads, showOrders)
+    const received = withArrivals(loads, arrivals)
+    return showOrders ? withInventoryNotes(received, arrivals) : received
   },
   setDay: async (load, day) => {
     const write = loadDayWrite(load, day)
