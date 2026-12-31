@@ -2023,6 +2023,9 @@ Quick RFI uses the existing RFI permission and policies on open assigned Beside 
 A suggestion grants no write permission.
 
 Fable uses the assigned estimator and Astra release checks, including the training and blind restrictions.
+The drawing view reuses released estimates and authorized plan access.
+It transfers one matching page and one robot’s geometry through a single-use port to CountTooling.
+No session, share link or checkout is created.
 A dev can test a fixed fictional PDF without access to an estimator’s review.
 Only the service can read the job pricing packet or finish an estimate.
 Scheduled pickup requires a matching current Astra plan, a real assigned account and an eligible active bid.

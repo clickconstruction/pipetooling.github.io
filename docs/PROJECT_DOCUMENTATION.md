@@ -1306,6 +1306,7 @@ A suggested reply and confidence appear with the question. The RFI dialog lets t
 The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tooling tab and ask Astra for a second look.
 
 Fable estimates eligible plumbing bids independently at Extra High after Astra identifies the PDF.
+Robot Review opens separate CountTooling canvases for available marks after the source PDF matches the saved estimate.
 Ask Fable too starts the same work early.
 Prices needed shows the missing items, quantities and sheet references while the total stays on hold.
 The comparison groups matching entries and units and saves private review choices alongside the original estimates.

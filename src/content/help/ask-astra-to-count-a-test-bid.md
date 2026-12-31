@@ -256,6 +256,15 @@ Astra’s rates stay in the draft.
 
 ## Review the draft
 
+Choose **Compare in CountTooling** in **Robot Review**.
+Choose **Astra** or **Fable**, then pick a page and an item.
+**Hide marks** shows the clean drawing.
+If both found a dimension, try the other scale and check a known length.
+This preview leaves your bid alone.
+**Your takeoff** opens the linked project.
+Earlier estimates may have only text and counts.
+
+
 Check every count against the PDF page and sheet. Verify the Robot Default rates, the work left out and anything marked for a second look. Astra flags substitute entries and modeled quantities. If a missing rate or scope decision blocks the bid, review the question before continuing.
 
 {{button:purple|Approve internal draft}} records your review here only. Approval ends the comparison and closes Undo. Nothing goes to a customer.

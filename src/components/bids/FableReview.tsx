@@ -19,10 +19,17 @@ import {
 } from '../../lib/bids/fableReview'
 import { AstraEstimatePanel } from './AstraEstimatePanel'
 import { AstraSource } from './AstraSource'
+import { RobotDrawing } from './RobotDrawing'
+import type { AstraDraft } from '../../lib/bids/astraBid'
 import './FableReview.css'
 
 const usd = (n: number) =>
-  n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  n.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })
 const money = (n: number | undefined | null) => (n == null ? '—' : usd(n))
 const sides: Side[] = ['astra', 'fable']
 const names = { astra: 'Astra', fable: 'Fable' }
@@ -124,7 +131,13 @@ function Decide({
                 <AstraSource
                   bid={bid}
                   digest={digest}
-                  line={{ page: x.page, source: x.source, name: x.item, count: x.qty, unit: x.unit }}
+                  line={{
+                    page: x.page,
+                    source: x.source,
+                    name: x.item,
+                    count: x.qty,
+                    unit: x.unit,
+                  }}
                 />
               </div>
             ))}
@@ -435,7 +448,17 @@ function Compare({ bid, value, status: s, busy, send }: Props & { status: Status
     </>
   )
 }
-export function FableReview({ bid, value, refresh }: Props & { refresh?: () => void }) {
+export function FableReview({
+  bid,
+  value,
+  refresh,
+  human,
+  draft,
+}: Props & {
+  refresh?: () => void
+  human?: string | null
+  draft?: AstraDraft
+}) {
   const { status: s, read, send, error, busy } = useFable(bid)
   const [asking, ask] = useState(false)
   if (!s && !error) return null
@@ -458,6 +481,17 @@ export function FableReview({ bid, value, refresh }: Props & { refresh?: () => v
             : 'Independent estimate · Fable'
   return (
     <section className="fb-panel" aria-label="Astra and Fable">
+      {s && s.state !== 'changed' && (
+        <RobotDrawing
+          bid={bid}
+          digest={s.digest || draft?.planDigest || ''}
+          human={human}
+          astra={
+            s.astra ?? (draft?.planDigest && (!s.digest || draft.planDigest === s.digest) ? draft.estimate : undefined)
+          }
+          fable={s.fable ?? s.partial}
+        />
+      )}
       {s && s.state === 'done' && s.astra && s.fable ? (
         <Compare key={s.job} bid={bid} status={s} value={value} send={send} busy={busy} />
       ) : (

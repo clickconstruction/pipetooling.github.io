@@ -7,7 +7,12 @@ const book = {
   miles: 10,
   entries: [
     { name: 'Drain', id: 'dr', rate: 425, labor: 2, version: '1' },
-    { name: 'Travel & Rentals (per mile from office)', id: 'tr', rate: 2, version: '1' },
+    {
+      name: 'Travel & Rentals (per mile from office)',
+      id: 'tr',
+      rate: 2,
+      version: '1',
+    },
   ],
 }
 const item = {
@@ -41,11 +46,22 @@ it('keeps human strategy, amounts, rates, answers and previous estimates outside
 })
 it('prices in the app, with installed labor and the same travel day calculation', () => {
   const priced = price({ ...result, total: 1 }, book, 1)
-  expect(priced).toMatchObject({ days: 3, travel: 60, building: 7650, total: 7710 })
+  expect(priced).toMatchObject({
+    days: 3,
+    travel: 60,
+    building: 7650,
+    total: 7710,
+  })
   for (const bad of [{ book: 0 }, { qty: -3 }, { page: 2 }, { hours: 0 }])
     expect(() => price({ ...result, items: [{ ...item, ...bad }] }, book, 1)).toThrow()
 })
-const row = { ...item, entry: 'Drain', amount: 7650, rate: 425, book: '1' } as Item
+const row = {
+  ...item,
+  entry: 'Drain',
+  amount: 7650,
+  rate: 425,
+  book: '1',
+} as Item
 const a = (items: Item[]) => ({ items }) as AstraEstimate
 it('flags shared mistakes while keeping omissions separate from zero', () => {
   const [r] = comparison(a([row]), a([row]), [{ fixture: 'Drain', count: 14 }])
@@ -71,7 +87,11 @@ it('submits one blind Extra High request and polls only the matching receipt', a
     custom_id: id,
     result: {
       type: 'succeeded',
-      message: { model, stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(result) }] },
+      message: {
+        model,
+        stop_reason: 'end_turn',
+        content: [{ type: 'text', text: JSON.stringify(result) }],
+      },
     },
   }
   const send = vi
@@ -79,7 +99,11 @@ it('submits one blind Extra High request and polls only the matching receipt', a
     .mockResolvedValueOnce(Response.json({ id: handle }))
     .mockResolvedValueOnce(Response.json({ id: handle, processing_status: 'in_progress' }))
     .mockResolvedValueOnce(
-      Response.json({ id: handle, processing_status: 'ended', results_url: 'https://invalid.example' }),
+      Response.json({
+        id: handle,
+        processing_status: 'ended',
+        results_url: 'https://invalid.example',
+      }),
     )
     .mockResolvedValueOnce(Response.json(body))
   vi.stubGlobal('fetch', send)
@@ -87,11 +111,17 @@ it('submits one blind Extra High request and polls only the matching receipt', a
     expect(await submit('key', id, new Uint8Array([1, 2, 3]), book, 1)).toBe(handle)
     const sent = JSON.parse(new TextDecoder().decode(send.mock.calls[0]![1].body))
     expect(sent.requests).toHaveLength(1)
-    expect(sent.requests[0]).toMatchObject({ custom_id: id, params: { model, output_config: { effort: 'xhigh' } } })
+    expect(sent.requests[0]).toMatchObject({
+      custom_id: id,
+      params: { model, output_config: { effort: 'xhigh' } },
+    })
     expect(JSON.stringify(sent)).not.toContain('425')
     const job = { id, handle, book, pages: 1, owner: 'staff' }
     expect(await collect('key', job)).toBeNull()
-    expect(await collect('key', job)).toMatchObject({ total: 7710, effort: 'xhigh' })
+    expect(await collect('key', job)).toMatchObject({
+      total: 7710,
+      effort: 'xhigh',
+    })
     expect(send.mock.calls[3]![0]).toBe('https://api.anthropic.com/v1/messages/batches/msgbatch_demo/results')
     expect(() => receipt(JSON.stringify(body), 'another', book, 1)).toThrow()
     expect(() => receipt(JSON.stringify([body, body]), id, book, 1)).toThrow()
@@ -102,9 +132,16 @@ it('submits one blind Extra High request and polls only the matching receipt', a
 it('distinguishes unfinished replies without exposing provider data or pricing truncated output', () => {
   const stopped = (stop_reason: string) => ({
     type: 'succeeded',
-    message: { model, stop_reason, content: [{ type: 'text', text: JSON.stringify(result) }] },
+    message: {
+      model,
+      stop_reason,
+      content: [{ type: 'text', text: JSON.stringify(result) }],
+    },
   })
-  const failed = (type: string) => ({ type: 'errored', error: { error: { type, message: 'private' } } })
+  const failed = (type: string) => ({
+    type: 'errored',
+    error: { error: { type, message: 'private' } },
+  })
   for (const [data, reason] of [
     [stopped('max_tokens'), 'output_limit'],
     [stopped('refusal'), 'declined'],
@@ -157,12 +194,37 @@ it('requires proof of absence before recovery and never reads another result', a
 })
 it('retains missing catalog lines and their labor without supplying a total', () => {
   const held = price(
-    { ...result, items: [item, { ...item, item: 'Master mixing valve', book: 0, qty: 1, hours: 6 }] },
+    {
+      ...result,
+      items: [item, { ...item, item: 'Master mixing valve', book: 0, qty: 1, hours: 6 }],
+    },
     book,
     1,
     true,
   )
   expect(held).toMatchObject({ total: null, hours: 42, building: 7650 })
-  expect(held.items[1]).toMatchObject({ amount: null, rate: null, entry: null, qty: 1 })
+  expect(held.items[1]).toMatchObject({
+    amount: null,
+    rate: null,
+    entry: null,
+    qty: 1,
+  })
   expect(() => price({ ...result, items: [item, { ...item, book: 0, qty: -1 }] }, book, 1, true)).toThrow()
+})
+it('keeps independently supplied marks through pricing and ignores invalid annotation text', () => {
+  const plotted = { ...item, plot: '1:10,20 40,30' }
+  const takeoff = price(
+    {
+      ...result,
+      scales: '1:0,0,400,0,50',
+      items: [plotted, { ...item, plot: 'bad' }],
+    },
+    book,
+    1,
+  )
+  expect(takeoff.items[0]?.plot).toBe(plotted.plot)
+  expect(takeoff.items[1]?.plot).toBeUndefined()
+  expect(takeoff.scales).toBe('1:0,0,400,0,50')
+  expect(takeoff.building).toBe(15300)
+  expect(JSON.stringify(request('pdf', book, 1))).not.toContain(plotted.plot)
 })

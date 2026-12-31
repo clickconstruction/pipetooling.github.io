@@ -1,4 +1,5 @@
 # Astra rounds
+The takeoff pass records visible centers and segments plus any verified sheet calibration. Install the updated rounds.py after the independent_takeoff_marks migration. A missing plot leaves the measured or modeled quantity available without an overlay.
 
 Assigned estimators can explicitly request an eligible unsent plumbing bid set to Beside me. A dev can enable Automatic Astra pickup on the Bid Board. After explicit requests and replies, the next idle check takes one eligible bid, including an unassigned bid. Turning it off leaves the current turn and requested work alone. A new seat starts with pickup off. With scheduling off, run a manual round for each turn. Keep the first attended check synthetic.
 

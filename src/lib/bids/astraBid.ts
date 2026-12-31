@@ -46,10 +46,12 @@ export function matchesPriority(line: AstraLine | undefined, selected: PlanPrior
 }
 
 export type AstraEstimate = {
+  scales?: string
   building: number; travel: number; total: number; hours: number; crew: number; days: number
   scheduled: boolean; miles: number; travelRate: number; basis: string; noExtras: string
   assumptions: string; exclusions: string; uncertainty: string; sealedAt: string; sheets: string[]
   items: Array<{
+    plot?: string
     ref?: number
     section: 'fixture' | 'pipe' | 'fitting' | 'equipment' | 'demolition' | 'other'
     item: string; entry: string; unit: 'ea' | 'ft'; qty: number; hours: number; page: number
