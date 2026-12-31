@@ -1,4 +1,4 @@
-import { countForItem, planFindings, type AstraLine, type AstraBid } from './astraBid'
+import { countForItem, planFindings, planRank, type PlanPriority, type AstraLine, type AstraBid } from './astraBid'
 import type { EvidenceLine } from './astraSource'
 import { robotRfiFields } from './robotRfi'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -16,7 +16,7 @@ export type ReviewLine = EvidenceLine & {
   hours?: number
   rate?: number
 }
-export type ReviewNote = { label: string; text: string }
+export type ReviewNote = { label: string; text: string; priority?: PlanPriority }
 export type Review = ReturnType<typeof robotReview>
 
 export function privateReview(view: AstraBid) {
@@ -108,7 +108,7 @@ export function robotReview(result: Result | null, questions: string[] = []) {
       l.name + ' ' + l.source,
     ),
   )
-  const conflicts = evidence.filter((n) =>
+  const conflicts: ReviewNote[] = evidence.filter((n) =>
     /\b(conflict\w*|disagree\w*|inconsisten\w*|discrepanc\w*|mismatch\w*|contradict\w*|does not match|differs? from|vs\.?)\b/i.test(
       n.text,
     ),
@@ -120,11 +120,11 @@ export function robotReview(result: Result | null, questions: string[] = []) {
     const discrepancy = line.census?.planCheck?.discrepancy
     if (discrepancy) {
       const text = line.name + ' · PDF page ' + line.page + ' · ' + discrepancy
-      if (!conflicts.some(n => n.text === text)) conflicts.push({ label: 'Count discrepancy', text })
+      if (!conflicts.some(n => n.text === text)) conflicts.push({ label: 'Count discrepancy', text, priority: findings.find(f => f.key === 'discrepancy')?.priority })
     }
   }
   // Keep sheet order among comparable items. Missing prices need review even without a dollar exposure.
-  lines.sort((a, b) => Number(!!b.flag) - Number(!!a.flag) ||
+  lines.sort((a, b) => planRank(a.census) - planRank(b.census) || Number(!!b.flag) - Number(!!a.flag) ||
     (a.flag && b.flag ? (b.exposure ?? Infinity) - (a.exposure ?? Infinity) : 0))
   return {
     notes,

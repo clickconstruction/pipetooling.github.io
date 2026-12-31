@@ -1,8 +1,11 @@
 export type AstraAction = 'visibility' | 'request' | 'answer' | 'approve' | 'cancel'
 export type AstraCountLink = { role: 'description' | 'installation'; page: number; source: string }
+export const planPriorities = ['resolve', 'cost', 'talk'] as const
+export type PlanPriority = typeof planPriorities[number]
+type FindingKey = 'discrepancy' | 'missing' | 'cost'
 export type AstraLine = {
   links?: AstraCountLink[]
-  planCheck?: Partial<Record<'comparison' | 'discrepancy' | 'missing' | 'cost', string>>
+  planCheck?: Partial<Record<'comparison' | FindingKey, string>> & { priority?: Partial<Record<FindingKey, PlanPriority>> }
   name: string
   count: number
   page: number
@@ -19,11 +22,27 @@ export function planFindings(line?: AstraLine) {
   if (!line?.links?.some(l => l.role === 'description')) gaps.push('description')
   if (!line?.links?.some(l => l.role === 'installation')) gaps.push('installation detail')
   const missing = check.missing || (gaps.length ? 'Verify the ' + gaps.join(' and ') + '. No page cited.' : '')
+  const finding = (key: FindingKey, title: string, text = '') => {
+    const priority = check.priority?.[key]
+    return { key, title, text, priority: priority && planPriorities.includes(priority) ? priority : undefined }
+  }
   return [
-    { title: 'Discrepancy', text: check.discrepancy || '' },
-    { title: 'Missing detail', text: missing },
-    { title: 'Potential extra cost', text: check.cost || '' },
-  ].filter(issue => issue.text)
+    finding('discrepancy', 'Discrepancy', check.discrepancy),
+    finding('missing', 'Missing detail', missing),
+    finding('cost', 'Potential extra cost', check.cost),
+  ].filter(issue => issue.text).sort((a,b) => priorityRank(a.priority) - priorityRank(b.priority))
+}
+
+function priorityRank(p?: PlanPriority) {
+  return p ? planPriorities.indexOf(p) : planPriorities.length
+}
+
+export function planRank(line?: AstraLine) {
+  return priorityRank(planFindings(line)[0]?.priority)
+}
+
+export function matchesPriority(line: AstraLine | undefined, selected: PlanPriority | '') {
+  return !selected || planFindings(line).some(f => f.priority === selected)
 }
 
 export type AstraEstimate = {

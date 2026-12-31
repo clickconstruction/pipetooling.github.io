@@ -49,6 +49,14 @@ class EstimatorNotes(unittest.TestCase):
 
 
 class CountSources(unittest.TestCase):
+    def test_priorities_belong_to_valid_findings(self):
+        check = dict(discrepancy="Select model", cost="Ordinary confirmation",
+                     priority=dict(discrepancy="resolve", cost="talk", missing="cost", total=8))
+        self.assertEqual(rounds.plan_check(check)["priority"], {"discrepancy": "resolve", "cost": "talk"})
+        self.assertEqual(rounds.plan_check(dict(missing="See P1", priority=dict(missing="bogus"))), {"missing": "See P1"})
+        for prompt in (rounds.PROMPT, rounds.TAKEOFF):
+            self.assertIn("planCheck.priority", prompt)
+
     def test_plan_check_is_advisory_and_stays_on_its_fixture(self):
         for schema, key in [(rounds.SCHEMA, "lines"), (rounds.BID_SCHEMA, "items")]:
             self.assertIn("planCheck", schema["properties"][key]["items"]["required"])

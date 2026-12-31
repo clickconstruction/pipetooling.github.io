@@ -1,3 +1,4 @@
+import { PriorityLabel, usePlanPriorities } from './AstraPriorities'
 import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
 import { planFindings } from '../../lib/bids/astraBid'
@@ -55,6 +56,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
   review: Review; bidId: string; project: string; journal?: ReviewJournal
 }) {
   const { lines, notes, sheets, conflicts, fees, utility, digest, flagged } = review
+  const { controls, matches } = usePlanPriorities(lines.map(line => line.census))
   const [filter, setFilter] = useState(false)
   const [room, selectRoom] = useState('')
   const rooms = [...new Set(lines.flatMap(l=>roomLabels(l.source)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
@@ -113,6 +115,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
       ref={pinned === subject(n) ? pinTarget : undefined} style={{ scrollMarginTop: '5rem' }}>
       <div className="rr-row">
         <strong>{n.label}</strong>
+        <PriorityLabel priority={n.priority} />
         <label>
           <input
             type="checkbox"
@@ -174,7 +177,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
   const scope = rest.filter((n) => !questions.includes(n))
   const results = lines.filter(
     (l) =>
-      (!room || roomLabels(l.source).includes(room)) &&
+      matches(l.census) && (!room || roomLabels(l.source).includes(room)) &&
       (!filter || l.flag) && [l.name, l.source, l.census?.source, l.census?.planCheck?.comparison,
         ...planFindings(l.census).map(f => f.title + ' ' + f.text), ...(l.census?.links ?? []).map(link => link.source)].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   )
@@ -319,7 +322,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
           </details>
         )}
         {lines.length > 0 && (
-          <section>
+          <section aria-label="Takeoff evidence">
             <h3>
               <FileSearch size={18} /> Takeoff evidence <Value>{lines.length}</Value>
             </h3>
@@ -336,6 +339,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
                 Flagged only (<Value>{flagged}</Value>)
               </label>
             </div>
+            {controls}
             {rooms.length > 0 && <label>
               Filter by room cited in the plans
               <select value={room} onChange={e=>selectRoom(e.target.value)}>

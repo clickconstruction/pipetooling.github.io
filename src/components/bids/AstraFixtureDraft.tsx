@@ -1,3 +1,5 @@
+import { usePlanPriorities } from './AstraPriorities'
+import { planRank } from '../../lib/bids/astraBid'
 import type { AstraBid } from '../../lib/bids/astraBid'
 import { Money } from '../Money'
 import { AstraNote } from './AstraSource'
@@ -6,10 +8,13 @@ import { AstraCountSources } from './AstraCountSources'
 type Draft = Extract<AstraBid['result'], { kind: 'draft' }>
 
 export function AstraFixtureDraft({ bid, result }: { bid?: string | null; result: Draft }) {
+  const { controls, matches } = usePlanPriorities(result.lines)
   const note = (text: string) => <AstraNote bid={bid} digest={result.planDigest} text={text} lines={result.lines} />
   return <div className="astra-draft">
     <div className="ad-head"><b>Fixtures</b><span>Robot Default rates</span></div>
-    {result.lines.map((line, i) => (
+    {bid && result.planDigest && controls}
+    {result.lines.map((line, i) => ({line, i})).filter(({line}) => matches(line))
+      .sort((a,b) => planRank(a.line) - planRank(b.line)).map(({line, i}) => (
       <div className="ad-line" key={i}>
         <b>{line.count} × {line.name}</b>
         <div className="ad-references">
