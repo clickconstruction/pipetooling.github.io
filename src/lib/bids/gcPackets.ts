@@ -120,7 +120,7 @@ export function rollUpOutcome(packets: ReadonlyArray<{ outcome: string | null; s
 
 /**
  * A bid that has gone to one GC and is still owed to another: which letters are left and how many went.
- * A shared-letter GC rides the bid, and a GC with an answer is owed nothing. Team board and AI mode both
+ * A shared-letter GC rides the bid, and a GC with an answer is owed nothing. Consolidated and AI mode both
  * read this, so a bid stays on both until its last letter is out.
  */
 export function gcLettersOwed<P extends { outcome: string | null; sentOn: string | null; sharedLetter?: boolean }>(

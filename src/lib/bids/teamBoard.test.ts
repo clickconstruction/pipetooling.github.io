@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { deriveBidFlow } from './bidFlow'
 import type { GcPacket } from './gcPackets'
-import { canTryTeamBoard, plumbingFloorPage, readTrial, teamTask, type Trial } from './teamBoard'
+import { canUseConsolidatedBoard, plumbingFloorPage, readTrial, teamTask, type Trial } from './teamBoard'
 
 const today = '2026-12-14'
 const draft = { bid_due_date: today, bid_date_sent: null, drive_link: 'drive', estimator_id: 'a' } as BidWithBuilder
@@ -20,12 +20,12 @@ const packet = (name: string, sentOn: string | null, sharedLetter = false): GcPa
   sentValue: null,
 })
 
-describe('Team board spike', () => {
-  it('keeps the trial within supported board roles', () => {
+describe('Consolidated Bid Board', () => {
+  it('keeps Consolidated within supported board roles', () => {
     for (const role of ['dev', 'estimator', 'controller', 'assistant', 'master_technician'])
-      expect(canTryTeamBoard(role)).toBe(true)
+      expect(canUseConsolidatedBoard(role)).toBe(true)
     for (const role of [null, 'superintendent', 'primary', 'helper', 'subcontractor'])
-      expect(canTryTeamBoard(role)).toBe(false)
+      expect(canUseConsolidatedBoard(role)).toBe(false)
   })
   it('suggests evaluation only after facts arrive and before estimating starts', () => {
     const check = (flow: ReturnType<typeof deriveBidFlow>) => teamTask(draft, 'unsent', flow, [], trial, today)

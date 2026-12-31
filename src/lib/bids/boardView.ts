@@ -1,6 +1,6 @@
-export type BoardView = 'classic' | 'team' | 'consolidated'
+export type BoardView = 'classic' | 'consolidated'
 
 export function boardView(eligible: boolean, saved: string | null): BoardView {
-  if (!eligible) return 'classic'
-  return saved === 'classic' || saved === 'consolidated' ? saved : 'team'
+  // New visitors and former Team board users share the Consolidated default.
+  return !eligible || saved === 'classic' ? 'classic' : 'consolidated'
 }

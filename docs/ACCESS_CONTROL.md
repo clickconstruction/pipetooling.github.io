@@ -4577,7 +4577,7 @@ Drawing access goes through the signed-in plan-fetch service.
 
 Only dev sees [Button history](BIDS_SYSTEM.md#button-history) and reads individual presses under the existing `ui_nav_clicks` select policy.
 
-The human board offers **Team board** alongside Classic to dev, master_technician, assistant, controller and estimator with Pricing and Followup access.
+The Bid Board offers **Consolidated** alongside Classic to dev, master_technician, assistant, controller and estimator with Pricing and Followup access.
 Other roles keep their existing access.
 The view uses the same bids and existing action permissions.
 The progress button opens the existing robot status dialog.

@@ -3,7 +3,7 @@ import { bidFlowNeedsPrice, type BidFlow } from './bidFlow'
 import { gcLettersOwed, type GcPacket } from './gcPackets'
 import type { SubmissionSectionKey } from './submissionSections'
 
-export function canTryTeamBoard(role?: string | null) {
+export function canUseConsolidatedBoard(role?: string | null) {
   return !!role && ['dev', 'master_technician', 'assistant', 'controller', 'estimator'].includes(role)
 }
 
