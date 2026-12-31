@@ -131,3 +131,13 @@ Not changed: a note, by the owner's rule of 2026-11-13 that a session on Opus 5.
   phone sees the same. The table (`statementHtml`) is older than this card. The Settings sample shows it since v2.7086
   because the sample now carries a statement. A fix would give a line's words their own row under the invoice row on a
   narrow page, or let *Sent* and *Due* wrap. It is the look of a paper a customer gets, so it waits for the owner.
+
+## Narrow preview draft (v2.9801, 2026-12-15)
+
+On Walk 44’s made-up sample, the 388 px frame gave the work 71 px and the invoice row took 221 px.
+With the preview styles it gets 235 px and the row takes 118 px in both Chromium and WebKit.
+The desktop sample row stays 51 px high.
+The preview keeps the statement inside the first 320 px even with the frame’s left inset.
+The shared Settings page still extends to 445 px at 390 px, so other parts of the sample can run off the screen.
+The email, paper, PDF and wording are unchanged.
+The owner’s review and counsel’s read of the statement reference remain open.
