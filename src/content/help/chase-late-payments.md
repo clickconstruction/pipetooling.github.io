@@ -8,6 +8,18 @@ Every open bill past its expected payment date owes us a phone call. The Pipelin
 
 The **📞 Ask N customers when they'll pay** card sits in Today's Money Opportunities. It counts who owes a call and the dollars riding on the answers. {{button:outline-blue|Start call mode →}} works the list one customer at a time. A bill sits under whoever it went to. A builder gets one call about all their bills, on their own number. That holds even when each job names a different homeowner.
 
+## Move a job into Collections
+
+Open **Edit Job → Status** and press {{button:outline|Collections}}. On a phone, use **Status** in the bottom bar. Expand the open invoices to check the remaining amounts. Choose one action and read the confirmation button before you press it.
+
+- **Start payment follow-up** puts a billed job with an unpaid balance in the office queue.
+- **Start lien or bond review** lists the job in **Lien Desk**. You can add the dates later.
+- **Open a dispute** opens or joins a case in **Legal Desk** and pauses routine payment follow-up. You can do this while work is underway.
+
+The job and open bills move together in the Pipeline. Drafts stay in Ready to bill and paid invoices stay in history. Billing and payments stay the same. The move sends no notices, files nothing and gives no firm access. If the balance changes, refresh the job and review it again.
+
+Press **Collections** again to return to the job’s billing or work stage. If you opened a dispute from an earlier review or follow-up, you can resume it. Case records remain on file.
+
 ## Where the chase lives
 
 The card sits in **Today's Money Opportunities** on **Jobs → Pipeline**. The same cards repeat inside Quickfill's **Jobs Cleanup** station, so the daily pass finds it too. Two neighbours are easy to confuse with it:

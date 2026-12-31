@@ -35,12 +35,13 @@ export function followupRowBillDetail(job: { fixtures?: ReadonlyArray<FollowupFi
  * Null where no deck row is drawn: Paid in Full, or a status the board does not know. A job with no status reads
  * as Working, as it does on the board.
  */
-export function followupStageForJob(job: { status?: string | null; collections_at?: string | null }): JobFollowupStage | null {
+export function followupStageForJob(job: { status?: string | null; collections_at?: string | null; collections_process?: string | null }): JobFollowupStage | null {
+  if (jobInCollections(job)) return 'collections'
   const status = (job.status ?? 'working') as string
   if (status === 'waiting') return 'waiting'
   if (status === 'working') return 'working'
   if (status === 'ready_to_bill') return 'ready_to_bill'
-  if (status === 'billed') return jobInCollections(job) ? 'collections' : 'billed'
+  if (status === 'billed') return 'billed'
   return null
 }
 

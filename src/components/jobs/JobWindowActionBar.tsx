@@ -103,7 +103,7 @@ export function JobWindowStatusSheet({ open, job, authRole, onChanged, onClose }
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !document.querySelector('dialog.job-resolution[open]')) {
         e.stopPropagation()
         onClose()
       }

@@ -20,6 +20,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useTopEdge } from '../hooks/useTopEdge'
 import { useLienWindowReturn } from '../hooks/useLienWindowReturn'
+import { jobOffLienDesk } from '../lib/jobs/lienInKind'
 import { buildJobsListCacheKey, useJobsListCache } from '../contexts/JobsListCacheContext'
 import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useEditCustomerModal } from '../contexts/EditCustomerModalContext'
@@ -32,6 +33,8 @@ import { legalRpc, useLegalMatters } from '../hooks/useLegalMatters'
 import { matterIsWithFirm } from '../lib/legal/legalMatters'
 import { newAskMeta, signoffStateForJob } from '../lib/legal/legalAsks'
 import { isStagesOfficeRole } from '../lib/jobs/stagesRoleGates'
+import { isZzTestJob } from '../lib/jobs/zzTestJobSweep'
+import { canManageCollections } from '../lib/jobs/stagesRoleGates'
 import { useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { fetchPhysicalInvoiceIssuerFromAppSettings, getPhysicalInvoiceIssuerDraft } from '../lib/physicalInvoiceIssuer'
 import { lienSignatureNameFor, lienSignerNameFor, lienSignerPhoneFor, type LienSignerUser } from '../lib/jobs/lienSigner'
@@ -376,6 +379,7 @@ export default function LienDeskPage() {
     <div ref={rootRef} data-lien-desk-page-root style={{ height: lienDeskPageHeightCss(top), minHeight: 360, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)' }}>
       {/* Payoffs (punch list #435): what waits on a release, and the door for a payer who just paid. Always drawn, so the desk keeps the second row.
           On a phone its strip is drawn at the top of the desk's list and scrolls away with it (punch list #428), so the row here is empty. */}
+      <div>
       <LienPayoffs
         todayYmd={todayYmd}
         read={readPayoffs}
@@ -390,6 +394,8 @@ export default function LienDeskPage() {
         onChanged={refetch}
         onOpenRelease={(jobId, affidavitId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: affidavitId ?? null }))}
       />
+      {cacheWarm && canManageCollections(role) && mergedScopes.has(billedScope) && <LienReviewJobs jobs={hideZz ? jobs.filter(j=>!isZzTestJob(j)) : jobs} onReview={jobId => withJob(jobId, job => setLienWindow({job}))}/>}
+      </div>
       <LienDesk
         liens={liens}
         readingPayoffs={readingPayoffs}
@@ -550,4 +556,18 @@ export default function LienDeskPage() {
       {/* Bill Customer (v2.4969) opens over the desk through its own provider, and the run (v2.3410) is the desk's own window: nothing more mounts here. */}
     </div>
   )
+}
+
+
+// Keep an intentional review reachable even before the first invoice or a known deadline.
+function LienReviewJobs({ jobs, onReview }: {jobs: import('../types/jobWithDetails').JobWithDetails[]; onReview:(id:string)=>void}) {
+  const pending=jobs.filter(j=>j.collections_process==='lien' && j.collections_at && !j.uncollectible_at && !jobOffLienDesk(j))
+  if (!pending.length) return null
+  return <details style={{padding:'0.5rem 0.75rem',background:'var(--bg-amber-tint)',maxHeight:'24dvh',overflow:'auto'}}>
+    <summary style={{cursor:'pointer',color:'var(--text-amber-800)',fontWeight:600}}>Lien or bond review · {pending.length}</summary>
+    {pending.map(j=><button key={j.id} type="button" onClick={()=>onReview(j.id)}
+      style={{display:'block',textAlign:'left',color:'var(--text-link)',padding:'0.5rem',marginTop:4}}>
+      {j.hcp_number||j.click_number} · {j.job_name||j.job_address} · Review dates
+    </button>)}
+  </details>
 }

@@ -69,7 +69,7 @@ export type FetchStagesHeaderStatsResult =
 // The active statuses live in `leanStatsStatuses.ts` (v2.5880), re-exported here for the readers that always took them from this file.
 export { LEAN_STATS_ACTIVE_JOB_STATUSES } from './leanStatsStatuses'
 
-/** Invoice statuses any formula reads — `paid` invoices are ignored by every header expression. */
+/** Open invoice statuses. Load paid history separately only where needed. */
 export const LEAN_STATS_ACTIVE_INVOICE_STATUSES = ['ready_to_bill', 'billed'] as const
 
 /** First day of the trailing collected window (payments fetch bound). */
@@ -118,7 +118,7 @@ export async function fetchStagesHeaderStats(
       let q = supabase
         .from('jobs_ledger')
         .select(LEAN_STATS_JOB_COLUMNS)
-        .or(`status.in.(${LEAN_STATS_ACTIVE_JOB_STATUSES.join(',')}),status.is.null`)
+        .or(`status.in.(${LEAN_STATS_ACTIVE_JOB_STATUSES.join(',')}),status.is.null,collections_process.not.is.null`)
       if (customerFilter) q = q.eq('customer_id', customerFilter)
       return q.order('id')
     }
@@ -176,6 +176,20 @@ export async function fetchStagesHeaderStats(
       (invoiceRows ?? []) as unknown as LeanStatsInvoiceRow[],
       (paymentRows ?? []) as unknown as LeanStatsPaymentRow[],
     )
+    // For an explicit review with no open line, distinguish paid history from
+    // a legacy billed balance. Avoid a company-wide read of paid invoices.
+    const billedIds = new Set(withUnlinked.invoices.filter(i => i.status === 'billed').map(i => i.job_id))
+    const reviews = ((jobRows ?? []) as unknown as LeanStatsJobRow[])
+      .filter(j => j.collections_process && j.status === 'billed' && !billedIds.has(j.id))
+    if (reviews.length) {
+      const history = await fetchAllRowsChunkedIn<LeanStatsInvoiceRow, string>(
+        reviews.map(j => j.id),
+        (ids, from, to) => supabase.from('jobs_ledger_invoices').select(LEAN_STATS_INVOICE_COLUMNS)
+          .eq('status', 'paid').in('job_id', ids).order('id').range(from, to),
+        'stages header stats: prior invoices on reviews',
+      )
+      withUnlinked.invoices.push(...history)
+    }
     const allMoney = {
       jobs: (jobRows ?? []) as unknown as LeanStatsJobRow[],
       invoices: withUnlinked.invoices,
@@ -207,7 +221,7 @@ export async function fetchStagesHeaderStats(
       ok: true,
       stats: {
         ...stats,
-        paid: { count: paidCount },
+        paid: { count: Math.max(0, paidCount - leanJobRows.filter(j => j.status === 'paid' && j.collections_process).length) },
         collectedByDay: collectedByDayFromPayments(payments, now),
         billTruth,
       },

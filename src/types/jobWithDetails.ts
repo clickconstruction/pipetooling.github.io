@@ -15,6 +15,7 @@ export type JobLinkedEstimateForStages = {
 }
 
 export type JobWithDetails = JobsLedgerRow & {
+  collections_process?: string | null
   materials: JobsLedgerMaterial[]
   fixtures: JobsLedgerFixture[]
   payments: JobsLedgerPayment[]

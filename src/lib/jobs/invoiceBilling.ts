@@ -1,6 +1,6 @@
 import type { Database } from '../../types/database'
 import type { JobWithDetails } from '../../types/jobWithDetails'
-import { buildBilledStageRows, jobInCollections, stagesMergedBillingInvoiceId, type StageRow } from '../jobsStagesBoard'
+import { buildBilledStageRows, isReviewWithoutBill, jobInCollections, stagesMergedBillingInvoiceId, type StageRow } from '../jobsStagesBoard'
 import { calendarDaysSinceDateUtc, formatYmdOrIsoDateForPrintDisplay } from './jobFormatting'
 import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
@@ -49,6 +49,7 @@ export function jobBilledUnpaidDollars(job: JobWithDetails): number {
  */
 export function stageRowBilledRemainingAmount(r: StageRow): number {
   if (r.kind === 'job') {
+    if (isReviewWithoutBill(r)) return 0
     return openRemainder(r.job.revenue, r.job.payments_made)
   }
   return invoiceOpenRemainingOnJob(r.inv, r.job)

@@ -10,6 +10,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useChecklistAddModal } from '../../contexts/ChecklistAddModalContext'
 import { checklistJobModalPreset } from '../../lib/checklistJobPreset'
 import { useDispatchTaskModal } from '../../contexts/DispatchTaskModalContext'
+import { isReviewWithoutBill } from '../../lib/jobsStagesBoard'
 import { useJobHoursStoryModal } from '../../contexts/JobHoursStoryModalContext'
 import { useCustomerProfileModal } from '../../contexts/CustomerProfileModalContext'
 import { formatEstimatedCompletionDisplay, formatTimeSince, formatUsdNoCents } from '../../lib/jobs/jobFormatting'
@@ -1192,12 +1193,12 @@ export function JobsStagesUnifiedCardList(listProps: JobsStagesUnifiedTableProps
       items.push({ key: 'collections', label: 'Flag for collections', tone: 'warn', onClick: () => onJobMoveToCollections(j) })
     }
     if (row.kind === 'job' && onJobSendBack) {
-      items.push({ key: 'send-back', label: jobSendBackLabel ?? 'Send back', tone: 'muted', onClick: () => onJobSendBack(j) })
+      items.push({ key: 'send-back', label: j.collections_process && showRemaining ? 'Manage Collections' : jobSendBackLabel ?? 'Send back', tone: 'muted', onClick: () => onJobSendBack(j) })
     }
     if (row.kind !== 'job' && invWithJob) {
       items.push({
         key: 'send-back-inv',
-        label: (row.kind === 'invoice' ? invoiceStandaloneActionLabel : invoiceBundleActionLabel) ?? jobSendBackLabel ?? 'Send back',
+        label: j.collections_process && showRemaining ? 'Manage Collections' : (row.kind === 'invoice' ? invoiceStandaloneActionLabel : invoiceBundleActionLabel) ?? jobSendBackLabel ?? 'Send back',
         tone: 'muted',
         onClick: () => onInvoiceSendBack(invWithJob),
       })
@@ -1235,7 +1236,7 @@ export function JobsStagesUnifiedCardList(listProps: JobsStagesUnifiedTableProps
             const invWithJob: InvoiceWithJob | null = inv ? { ...inv, job: j } : null
             const key = row.kind === 'invoice' ? `inv-${row.inv.id}` : inv ? `job-${j.id}-${row.kind}-${inv.id}` : `job-${j.id}`
             const busy = stagesStatusUpdatingId === j.id || (inv != null && stagesInvoiceUpdatingId === inv.id)
-            const go = () => (row.kind === 'job' ? onJobAction(j) : invWithJob ? onInvoiceAction(invWithJob) : undefined)
+            const go = () => isReviewWithoutBill(row) ? onJobSendBack?.(j) : (row.kind === 'job' ? onJobAction(j) : invWithJob ? onInvoiceAction(invWithJob) : undefined)
             return (
               <StagesPhoneRow
                 key={key}
@@ -1244,7 +1245,7 @@ export function JobsStagesUnifiedCardList(listProps: JobsStagesUnifiedTableProps
                 busy={busy}
                 flash={stagesJobFlashId === j.id || (inv != null && flashInvoiceId === inv.id)}
                 advance={
-                  actionLabel
+                  actionLabel && !isReviewWithoutBill(row)
                     ? {
                         label: typeof actionLabel === 'string' ? actionLabel : 'Advance',
                         consequence: pr.advanceConsequence(j, row),
@@ -1296,7 +1297,7 @@ export function JobsStagesUnifiedCardList(listProps: JobsStagesUnifiedTableProps
         const invBusy = inv != null && stagesInvoiceUpdatingId === inv.id
         const primary: { label: ReactNode; onClick: () => void; busy: boolean } | null = (() => {
           if (row.kind === 'job') {
-            return actionLabel ? { label: actionLabel, onClick: () => onJobAction(j), busy: jobBusy } : null
+            return actionLabel && !isReviewWithoutBill(row) ? { label: actionLabel, onClick: () => onJobAction(j), busy: jobBusy } : null
           }
           // v2.3762: the bill rows' big button wore the tables' SEND-BACK labels ("Delete draft
           // bill", "Send back") while firing the forward action — since v2.1241. The button is

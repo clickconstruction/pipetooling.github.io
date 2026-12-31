@@ -10,6 +10,7 @@ export type JobNumberJumpCandidate = {
   id: string
   status: string | null
   collections_at?: string | null
+  collections_process?: string | null
   hcp_number?: string | null
   click_number?: string | null
 }
@@ -44,8 +45,9 @@ export function findJobsByNumber<T extends Pick<JobNumberJumpCandidate, 'hcp_num
  * paid jobs in Paid in Full.
  */
 export function stagesSectionKeyForJobRow(
-  job: Pick<JobNumberJumpCandidate, 'status' | 'collections_at'>,
+  job: Pick<JobNumberJumpCandidate, 'status' | 'collections_at' | 'collections_process'>,
 ): 'waiting' | 'working' | 'readyToBill' | 'billed' | 'collections' | 'paid' | null {
+  if (job.collections_process && job.collections_at) return 'collections'
   switch (job.status ?? 'working') {
     case 'waiting':
       return 'waiting'

@@ -8,7 +8,7 @@
 import { StagesUncollectibleStamp } from './StagesUncollectibleStamp'
 import StagesProgressPaymentCell from './StagesProgressPaymentCell'
 import ViewBillWithPdfTail from './ViewBillWithPdfTail'
-import type { StageRow } from '../../lib/jobsStagesBoard'
+import { isReviewWithoutBill, type StageRow } from '../../lib/jobsStagesBoard'
 import type { Database } from '../../types/database'
 import { recordViewerNavClick } from '../../lib/navClickViewer'
 import type { StagesUnifiedRowContext } from './JobsStagesUnifiedTable'
@@ -303,7 +303,7 @@ export function StagesUnifiedJobRow({ row, t }: { row: StagesUnifiedJobRowKind; 
                   ? '…'
                   : actionLabel}
               </button>
-            ) : actionLabel ? (
+            ) : actionLabel && !isReviewWithoutBill(row) ? (
               <button
                 type="button"
                 onClick={() => onJobAction(j)}
@@ -336,7 +336,7 @@ export function StagesUnifiedJobRow({ row, t }: { row: StagesUnifiedJobRowKind; 
                   cursor: stagesStatusUpdatingId === j.id ? 'not-allowed' : 'pointer',
                 }}
               >
-                {jobSendBackLabel}
+                {j.collections_process && sendBackBelowRemaining ? 'Manage Collections' : jobSendBackLabel}
               </button>
             )}
             {!sendBackBelowRemaining && onInvoiceSendBack && bundleInvWithJob != null && (
@@ -350,7 +350,7 @@ export function StagesUnifiedJobRow({ row, t }: { row: StagesUnifiedJobRowKind; 
                   cursor: stagesInvoiceUpdatingId === bundleInvWithJob.id ? 'not-allowed' : 'pointer',
                 }}
               >
-                {invoiceBundleActionLabel}
+                {j.collections_process && sendBackBelowRemaining ? 'Manage Collections' : invoiceBundleActionLabel}
               </button>
             )}
           </div>
@@ -411,7 +411,7 @@ export function StagesUnifiedJobRow({ row, t }: { row: StagesUnifiedJobRowKind; 
                     disabled={stagesStatusUpdatingId === j.id}
                     style={{ ...stagesCellButtonStyle, flex: '0 0 auto', width: 'auto', padding: '0.25rem 0.7rem', cursor: stagesStatusUpdatingId === j.id ? 'not-allowed' : 'pointer' }}
                   >
-                    {jobSendBackLabel}
+                    {j.collections_process && sendBackBelowRemaining ? 'Manage Collections' : jobSendBackLabel}
                   </button>
                 ) : null}
                 {sendBackBelowRemaining && bundleInv && bundleInvWithJob != null ? (
@@ -422,7 +422,7 @@ export function StagesUnifiedJobRow({ row, t }: { row: StagesUnifiedJobRowKind; 
                     title="Remove this billing line (partial invoice row)"
                     style={{ ...stagesCellButtonStyle, flex: '0 0 auto', width: 'auto', padding: '0.25rem 0.7rem', cursor: stagesInvoiceUpdatingId === bundleInv.id ? 'not-allowed' : 'pointer' }}
                   >
-                    {invoiceBundleActionLabel}
+                    {j.collections_process && sendBackBelowRemaining ? 'Manage Collections' : invoiceBundleActionLabel}
                   </button>
                 ) : null}
                 {onJobMoveToCollections ? (
@@ -435,7 +435,7 @@ export function StagesUnifiedJobRow({ row, t }: { row: StagesUnifiedJobRowKind; 
                     Collections
                   </button>
                 ) : null}
-                {onJobMarkUncollectible ? (
+                {onJobMarkUncollectible && j.status === 'billed' && !isReviewWithoutBill(row) ? (
                   <button
                     type="button"
                     onClick={() => onJobMarkUncollectible(j)}

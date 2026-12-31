@@ -318,7 +318,7 @@ export function StagesUnifiedInvoiceRow({ row, t }: { row: StagesUnifiedInvoiceR
                   cursor: stagesInvoiceUpdatingId === inv.id ? 'not-allowed' : 'pointer',
                 }}
               >
-                {invoiceStandaloneActionLabel}
+                {job.collections_process && sendBackBelowRemaining ? 'Manage Collections' : invoiceStandaloneActionLabel}
               </button>
             )}
           </div>
@@ -360,7 +360,7 @@ export function StagesUnifiedInvoiceRow({ row, t }: { row: StagesUnifiedInvoiceR
                     disabled={stagesInvoiceUpdatingId === inv.id}
                     style={{ ...stagesCellButtonStyle, flex: '0 0 auto', width: 'auto', padding: '0.25rem 0.7rem', cursor: stagesInvoiceUpdatingId === inv.id ? 'not-allowed' : 'pointer' }}
                   >
-                    {invoiceStandaloneActionLabel}
+                    {job.collections_process && sendBackBelowRemaining ? 'Manage Collections' : invoiceStandaloneActionLabel}
                   </button>
                 ) : null}
                 {onJobMoveToCollections ? (
@@ -373,7 +373,7 @@ export function StagesUnifiedInvoiceRow({ row, t }: { row: StagesUnifiedInvoiceR
                     Collections
                   </button>
                 ) : null}
-                {onJobMarkUncollectible ? (
+                {onJobMarkUncollectible && job.status === 'billed' ? (
                   <button
                     type="button"
                     onClick={() => onJobMarkUncollectible(job)}

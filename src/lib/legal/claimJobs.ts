@@ -53,7 +53,7 @@ export function claimAccounts(collections: JobWithDetails[], givenUp: JobWithDet
   const payers = new Set(manual.map(m => m.payer_key))
   const automatic = (j: JobWithDetails) => !payers.has(payerForJob(j).key)
   const byId = new Map([...extra, ...collections, ...givenUp].map(j => [j.id, j]))
-  const active = collections.filter(automatic)
+  const active = collections.filter(j => automatic(j) && j.collections_process !== 'lien')
   const missing: string[] = []
   for (const m of manual) {
     const rows = [...new Set(m.claim_job_ids)].map(id => byId.get(id))

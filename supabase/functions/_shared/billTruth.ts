@@ -90,7 +90,8 @@ export type BillTruthJob = {
   status: string | null
   revenue: number | null
   payments_made: number | null
-  /** Difficult-to-collect flag; in Collections = status 'billed' AND set. */
+  /** Explicit reviews can begin before billing. Old flags only apply to billed jobs. */
+  collections_process?: string | null
   collections_at?: string | null
   /** Given up on (punch list #94, v2.4784): Uncollectible = in Collections AND set. Out of every owed total. */
   uncollectible_at?: string | null
@@ -190,13 +191,13 @@ export function jobPrintsBilledShell(jobStatus: string | null | undefined): bool
   return jobPrintsShellRemainder(jobStatus)
 }
 
-/** In Collections = billed AND flagged (mirrors `jobInCollections` in jobsStagesBoard.ts). */
-export function jobIsInCollections(job: Pick<BillTruthJob, 'status' | 'collections_at'>): boolean {
-  return (job.status ?? '') === 'billed' && job.collections_at != null
+/** A legacy flag alone on a Working job is dormant. A deliberate review follows the job. */
+export function jobIsInCollections(job: Pick<BillTruthJob, 'status' | 'collections_process' | 'collections_at'>): boolean {
+  return job.collections_at != null && (job.status === 'billed' || !!job.collections_process)
 }
 
 /** Uncollectible = in Collections AND marked (mirrors `jobUncollectible` in jobsStagesBoard.ts; punch list #94). */
-export function jobIsUncollectible(job: Pick<BillTruthJob, 'status' | 'collections_at' | 'uncollectible_at'>): boolean {
+export function jobIsUncollectible(job: Pick<BillTruthJob, 'status' | 'collections_process' | 'collections_at' | 'uncollectible_at'>): boolean {
   return jobIsInCollections(job) && job.uncollectible_at != null
 }
 
@@ -321,7 +322,8 @@ export function openBillRowsForJob(
       uncollectible,
     })
   }
-  if (rows.length === 0 && jobPrintsBilledShell(job.status)) {
+  const paidHistory = job.collections_process && invoicesOnJob.some(inv => inv.status === 'paid')
+  if (rows.length === 0 && !paidHistory && jobPrintsBilledShell(job.status)) {
     const billed = Number(job.revenue ?? 0)
     const paid = Number(job.payments_made ?? 0)
     const remaining = openRemainder(billed, paid)
@@ -386,7 +388,14 @@ export function computeBillTruth(input: BillTruthInput): BillTruth {
   for (const inv of input.invoices) {
     const isRtb = isReadyToBillInvoiceStatus(inv.status)
     const isBilled = isBilledInvoiceStatus(inv.status)
-    if (!isRtb && !isBilled) continue
+    if (!isRtb && !isBilled) {
+      if (inv.status === 'paid' && jobsById.get(inv.job_id)?.collections_process) {
+        const list = invoicesByJob.get(inv.job_id)
+        if (list) list.push(inv)
+        else invoicesByJob.set(inv.job_id, [inv])
+      }
+      continue
+    }
     const job = jobsById.get(inv.job_id)
     if (!job) {
       orphans.push(inv)

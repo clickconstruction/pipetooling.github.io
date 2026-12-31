@@ -107,13 +107,13 @@ function buildJobsListStagesQuery(customerFilter: string | null, statusScope: Jo
   } else if (statusScope === 'ready_to_bill') {
     q = q.eq('status', 'ready_to_bill')
   } else if (statusScope === 'billed_all') {
-    q = q.eq('status', 'billed')
+    q = q.or('status.eq.billed,collections_process.not.is.null')
   }
   return q
 }
 
 /**
- * Companion query for the `ready_to_bill` scope: working/null-status jobs that
+ * Companion query for the `ready_to_bill` scope: other non-paid jobs that
  * carry an RTB invoice. The `rtb_gate` aliased INNER embed does the gating so
  * the job's REAL `jobs_ledger_invoices` embed stays complete (an unaliased
  * !inner filter would strip the job's billed invoices from the payload).
@@ -122,7 +122,7 @@ function buildWorkingWithRtbInvoiceQuery(customerFilter: string | null) {
   let q = supabase
     .from('jobs_ledger')
     .select(`${buildJobsListStagesPrimarySelect()}, rtb_gate:jobs_ledger_invoices!inner(id)`)
-    .or('status.is.null,status.eq.working')
+    .or('status.is.null,status.in.(waiting,working,billed)')
     .eq('rtb_gate.status', 'ready_to_bill')
     .order('hcp_number', { ascending: false })
   if (customerFilter) {

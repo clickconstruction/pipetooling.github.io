@@ -9378,9 +9378,12 @@ the office reads it behind 🏦 **Bank transfer details** in the Accounts Receiv
 Kernel `src/lib/bankTransferDetails.ts`.
 ## Collections (Jobs → Pipeline)
 
-The Pipeline section between Billed Awaiting Payment and Paid in Full: billed jobs the office flagged difficult to collect, still awaiting payment.
-Not a status — a flag on a `billed` job (`jobs_ledger.collections_at/by/note`;
-the rules in [`BILLING_FLOWS.md`](./BILLING_FLOWS.md) → *Collections*).
+The Pipeline section between Billed Awaiting Payment and Paid in Full tracks payment follow-up, lien or bond review and disputes.
+**Edit Job → Status → Collections** previews the job, open invoices and proposed action.
+Reviews can start before billing.
+The office can return to the underlying work or billing stage.
+The original billed route uses `jobs_ledger.collections_at/by/note`.
+See [`BILLING_FLOWS.md`](./BILLING_FLOWS.md).
 **Collections** under a Billed row's icons (and *Move to Collections…* on call mode's dispute step) opens the typed confirm with an optional note;
 since v2.7532 that confirm shows the money before the press, from `jobOwedSplit` (`src/lib/jobs/jobOwedSplit.ts`): what the sent bills still owe, and, when part of the job's price is on no sent bill, an amber note with that part, percent complete beside percent billed, and that Collections chases what is billed;
 the Mark Uncollectible confirm names the same split in place of the price less payments, and the Dashboard's plain card over a job's several bills reads *Billed and still open* (`dashboardJobCardMoney`).

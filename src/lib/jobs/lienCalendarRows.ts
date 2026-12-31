@@ -39,7 +39,7 @@ export type LienRunwayDeps = {
 
 /** The billed jobs whose lien clocks are read: a job marked Uncollectible is off the desk — no clock, no row (v2.4788, punch list #94) — and so is a job an open in-kind deal pays (v2.7253, `lienInKind.ts`) or a person took off the lien path (v2.7521, `lienJobPath.ts`). */
 export function billedLienClockJobsOf(jobs: ReadonlyArray<JobWithDetails>): BilledLienClockJob[] {
-  return jobs.filter((j) => j.status === 'billed' && !jobUncollectible(j) && !jobOffLienDesk(j)).map((j) => ({ id: j.id, customer_address_id: j.customer_address_id ?? null, gc_customer_id: j.gc_customer_id ?? null }))
+  return jobs.filter((j) => (j.status === 'billed' || j.collections_process === 'lien') && !jobUncollectible(j) && !jobOffLienDesk(j)).map((j) => ({ id: j.id, customer_address_id: j.customer_address_id ?? null, gc_customer_id: j.gc_customer_id ?? null }))
 }
 
 /** The payers the pace rule reads across the board's Billed and Collections rows: whoever owes each open bill. */
@@ -103,7 +103,7 @@ export function lienRunwayForJob(job: JobWithDetails, inv: JobsLedgerInvoice | n
 export function buildLienCalendarRows(jobs: ReadonlyArray<JobWithDetails>, runwayFor: (job: JobWithDetails, inv: JobsLedgerInvoice | null) => LienPayRunway | null): LienCalendarJob[] {
   const out: LienCalendarJob[] = []
   for (const job of jobs) {
-    if (job.status !== 'billed') continue
+    if (job.status !== 'billed' && job.collections_process !== 'lien') continue
     if (jobUncollectible(job)) continue // v2.4788: given up on — off the calendar and the By date list
     if (jobOffLienDesk(job)) continue // v2.7253: an open in-kind deal pays it — paid, as far as the desk goes; v2.7521: or a person took it off the lien path
     const billed = (job.invoices ?? []).filter((i) => i.status === 'billed')
@@ -117,7 +117,9 @@ export function buildLienCalendarRows(jobs: ReadonlyArray<JobWithDetails>, runwa
       gcId: job.gc_customer_id ?? null,
       gcName: job.gcCustomer?.name?.trim() || null,
       address: (job.job_address ?? '').trim(),
-      openBalance: Math.max(0, Number(job.revenue ?? 0) - Number(job.payments_made ?? 0)),
+      openBalance: job.collections_process
+        ? job.status === 'paid' ? 0 : lienBilledOpen(job, job.invoices ?? [], job.payments ?? [])
+        : Math.max(0, Number(job.revenue ?? 0) - Number(job.payments_made ?? 0)),
       isSub: Boolean(job.gc_customer_id),
       runway,
       lastWorkYmd: job.lien_last_work_on || job.last_work_date || null,

@@ -2853,6 +2853,7 @@ export default function JobFormModal({
                     id: editing.id,
                     status: editing.status,
                     collections_at: editing.collections_at ?? null,
+                    collections_process: 'collections_process' in editing && typeof editing.collections_process === 'string' ? editing.collections_process : null,
                     hcp_number: editing.hcp_number,
                     click_number: editing.click_number,
                     job_name: editing.job_name,
