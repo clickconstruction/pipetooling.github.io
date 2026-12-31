@@ -17,7 +17,10 @@ const line = record({
   qty: number,
   hours: number,
   page: integer,
-  source: string,
+  source: {
+    ...string,
+    description: 'Start with the drawing citation and quantity basis. For each uncertain or conflicting line append one new line "Advice (Medium) - <why you recommend this provisional quantity and what to verify>". Use High, Medium or Low for confidence, 8 to 200 characters for the reason. Keep the entire source under 600 characters. Never claim approval or invent scope.',
+  },
   method: { type: 'string', enum: ['counted', 'measured', 'modeled', 'allowance'] },
   match: { type: 'string', enum: ['direct', 'proxy'] },
 })

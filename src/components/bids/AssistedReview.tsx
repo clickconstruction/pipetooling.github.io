@@ -1,4 +1,5 @@
-import { suggestedReplies } from '../../lib/bids/questionFocus'
+import {questionAdvice, questionBody} from '../../lib/bids/answerAdvice'
+import {AnswerAdvice, AnswerField} from './AnswerAdvice'
 import { QuestionPlan } from './QuestionPlan'
 import { useRef, useState, type RefObject } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -28,9 +29,10 @@ export function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bi
   question: string
 }) {
   const [answer, setAnswer] = useState('')
-  const replies = suggestedReplies(question)
+  const advice=questionAdvice(question)
   const [problem, fail] = useState('')
   const [busy, setBusy] = useState(false)
+  const control={value:answer,onChange:setAnswer,disabled:busy||!!problem}
   const sending = useRef(false)
   async function resume() {
     const text = answer.trim()
@@ -64,20 +66,13 @@ export function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bi
       <QuestionPlan bid={bid.id} question={question} kind="open" auto
         lead={text => <p><strong>{text}</strong></p>}
         prose={text => <AstraNote bid={bid.id} digest={draft?.planDigest} text={text} lines={draft?.lines ?? []} />} />
-      {replies.length===2 && !answer && <div className="rr-row">
-        <small>Start an editable reply</small>
-        {replies.map(reply=><button type="button" key={reply} disabled={busy || !!problem}
-          onClick={()=>setAnswer(reply)}>{reply}</button>)}
-      </div>}
-      <label>
-        Your answer for Astra
-        <textarea value={answer} onChange={e => setAnswer(e.target.value)} maxLength={2000} disabled={busy || !!problem}
-          rows={3} placeholder="Include the source or addendum you used." />
-      </label>
+      <AnswerAdvice advice={advice} control={control} />
+      <AnswerField label="Your answer for Astra" control={control}/>
       <div className="rr-row">
         <button type="button" disabled={busy || !!problem || !answer.trim() || answer.length > 2000}
           onClick={() => void resume()}>{busy ? 'Checking…' : 'Answer and resume'}</button>
-        <RobotRfi kind="astra" bidId={bid.id} source={event} question={question} onUse={setAnswer} />
+        <RobotRfi kind="astra" bidId={bid.id} source={event} question={question} onUse={setAnswer}
+          steps={{question:questionBody(question),advice,control,evidence:<QuestionPlan bid={bid.id} question={question} kind="open" />}} />
       </div>
       <small>Astra saves your answer and continues on its next turn. Your worksheet stays as it is. Nothing is sent.</small>
       {problem && <p role="alert">{problem}</p>}

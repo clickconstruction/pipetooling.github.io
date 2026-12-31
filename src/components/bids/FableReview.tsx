@@ -1,3 +1,6 @@
+import {comparisonAdvice,fableSource} from '../../lib/bids/answerAdvice'
+import {AnswerAdvice} from './AnswerAdvice'
+import {QuickRfi} from './QuickRfi'
 import { useState, Fragment } from 'react'
 import { ArrowRight, ChevronDown, CheckCircle2, Bot, LockKeyhole } from 'lucide-react'
 import { calendarYmdInAppTzFromIso as day } from '../../utils/dateUtils'
@@ -90,6 +93,7 @@ function Decide({
   const [qty, set] = useState(prev ? String(prev.qty) : ''),
     [note, edit] = useState(prev?.note ?? ''),
     [question, ask] = useState(prev?.question ?? '')
+  const advice=comparisonAdvice(row)
   const values = [row.mine, ...sides.map((s) => sum(row[s], 'qty'))]
   const choices = Array.from(new Set(values.filter((x): x is number => x != null)))
   const valid = /^\d{1,6}(\.\d{1,2})?$/.test(qty)
@@ -107,7 +111,9 @@ function Decide({
                   {x.item} · {x.hours} labor h · {x.method}
                   {x.match === 'proxy' ? ' · Substitute rate' : ''}
                 </p>
-                <p>{x.source}</p>
+                <p>{side==='fable'?fableSource(x.source).source:x.source}</p>
+                {side==='fable'&&fableSource(x.source).confidence&&
+                 <p><b>Fable recommends {x.qty} {x.unit} · {fableSource(x.source).confidence} confidence</b><br/>{fableSource(x.source).why}</p>}
                 <AstraSource
                   bid={bid}
                   digest={digest}
@@ -118,6 +124,7 @@ function Decide({
           </div>
         ))}
       </div>
+      <AnswerAdvice advice={advice} control={{value:note,onChange:(v,o)=>{edit(v);if(o)set(o.qty!=null?String(o.qty):'')}}}/>
       <b>What belongs in your base bid?</b>
       <div className="fb-actions">
         {choices.map((n) => (
@@ -151,6 +158,10 @@ function Decide({
           onChange={(e) => edit(e.target.value)}
         />
       </label>
+      <QuickRfi bidId={bid} label="Quick RFI" question={'Confirm the scope and quantity for '+row.item+'?'} advice={advice}
+        sheet={Array.from(new Set([...row.astra,...row.fable].map(i=>'PDF '+i.page))).join(', ')}
+        unit={row.unit} rate={row.rate} count={valid?Number(qty):undefined}
+        seed={'Please confirm the base bid scope and quantity for '+row.item+'.'}/>
       {question ? (
         <label>
           Private RFI draft <textarea maxLength={500} value={question} onChange={(e) => ask(e.target.value)} />

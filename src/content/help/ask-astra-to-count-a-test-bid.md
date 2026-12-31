@@ -15,6 +15,8 @@ In **Robot Review**, check Fable’s status while you keep working. You can leav
 
 ## Request an estimate before automatic pickup
 
+Use the comparison to check differences in scope. A line can show **Fable recommends** with a reason from Fable. **Comparison suggests** uses the two saved estimates. Check a missing line on the plans before entering zero. Choose a quantity or type your own, edit the note and choose **Keep in draft**. Check the total before saving to history.
+
 Open [Robot Review](/bids?tab=robot) on your unsent plumbing bid. Choose **Bid beside me** for an eligible plan. Choose **Ask both to estimate** on a fresh bid or **Ask Fable too** if Astra has started. Only approve a PDF that can be processed by Anthropic with 30-day retention. Use one PDF with up to 16 pages and 12 MB. Each request uses the company account.
 
 Fable receives the plan and a catalog without your prices, strategy or answers. If you gave Astra answers, the comparison labels that assistance. Use **Retry Fable** after a pause to leave Astra in place. If plans or rates changed, check both originals and the current revision before requesting new work.
@@ -36,6 +38,16 @@ Check **Since your last visit** for changes and your latest entry. Expand **Plan
 Use **Review plans** to open the linked plans. Save any draft wording before choosing **Refresh review**. It reads the latest work and clears unsaved edits.
 
 New plumbing bids start on **Beside me** when you can use assisted estimating. Choose **Blind** for an independent comparison. Choose **Leave this one to me** to skip robot work. Existing bids keep their setting.
+
+## Review a suggested answer
+
+**Astra recommends** shows a choice from the saved question. **Review guide suggests** uses review rules when an earlier question has no recommendation. Choose the confidence label to see the full wording. High means the evidence supports the approach. Medium marks an assumption to check. Low means a conflict or a missing detail needs attention. Always check the latest drawing and any addenda.
+
+Choose a suggestion or type your own answer. Use **Restore my wording** if you want your previous text back. No answer is selected for you. Only the assigned estimator can resume the job.
+
+Open **Draft an RFI** on an open question to compare your answer with the outgoing wording. Move between Question, Your answer, Counts, Pricing and RFIs without accepting a change. Check the highlighted next step when you return. The comparison leaves the worksheet alone.
+
+On your open assisted bid, use **Quick RFI** from Counts, Takeoffs, Labor or Pricing. You can also open it on a plan finding or in an independent comparison. Check earlier replies before adding a duplicate. Hover for one second or open an RFI to read the details. Put only the wording for the project team in the RFI. Save the draft and review it on the bid’s RFI tab. Saving never sends it. Private notes in Quick RFI clear when you close it. Save a decision in the original review to keep it.
 
 On the Bid Board, choose **Answer question** to open your review. Check the source before you answer. Use **Answer and resume** to save your decision and put the bid back in line. Find your answer in **Your decisions and answers** or **Your saved answers**. Refresh if another person already answered.
 

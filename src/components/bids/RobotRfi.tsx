@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { QuickBid } from './QuickRfi'
+import { questionBody } from '../../lib/bids/answerAdvice'
+import { ReviewSteps, type StepProps } from './AnswerAdvice'
+import { useContext, useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
@@ -12,6 +15,7 @@ type Props = {
   kind: 'astra' | 'twin'
   source: string
   question: string
+  steps?:StepProps
   onUse: (answer: string) => void
 }
 const db = supabase as unknown as SupabaseClient
@@ -19,12 +23,13 @@ export function RobotRfi(props: Props) {
   return <Question key={props.bidId + props.kind + props.source} {...props} />
 }
 
-function Question({ bidId, kind, source, question, onUse }: Props) {
+function Question({ bidId, kind, source, question, onUse, steps }: Props) {
+  const access = useContext(QuickBid)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
   const [data, setData] = useState<RobotRfiSnapshot | null>(null)
   const [mode, setMode] = useState<'closed' | 'edit' | 'review' | 'discard'>('closed')
-  const [fields, setFields] = useState(() => robotRfiFields(question))
+  const [fields, setFields] = useState(() => robotRfiFields(questionBody(question)))
   const [problem, setProblem] = useState('')
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -86,12 +91,12 @@ function Question({ bidId, kind, source, question, onUse }: Props) {
   function close() {
     if (busy) return
     if (mode === 'discard') return setMode('edit')
-    if (mode === 'edit' && JSON.stringify(fields) !== JSON.stringify(robotRfiFields(question, row)))
+    if (mode === 'edit' && JSON.stringify(fields) !== JSON.stringify(robotRfiFields(questionBody(question), row)))
       return setMode('discard')
     setMode('closed')
   }
   function edit() {
-    setFields(robotRfiFields(question, row))
+    setFields(robotRfiFields(questionBody(question), row))
     setMode('edit')
   }
   async function save() {
@@ -165,7 +170,7 @@ function Question({ bidId, kind, source, question, onUse }: Props) {
       <dialog
         ref={dialog}
         aria-labelledby={title}
-        className="robot-rfi-dialog"
+        className={'robot-rfi-dialog'+(steps&&mode==='edit'?' aa-wide':'')}
         onKeyDown={(e) => e.stopPropagation()}
         onCancel={(e) => {
           e.preventDefault()
@@ -197,6 +202,8 @@ function Question({ bidId, kind, source, question, onUse }: Props) {
         {mode === 'edit' && (
           <>
             <div className="rr-body">
+              {steps&&<aside className="aa-left"><ReviewSteps {...steps}/><small>Close to continue with your answer. Only Answer and resume sends it to Astra.</small></aside>}
+              <div className="aa-outgoing">
               <label>
                 Drawing and location
                 <input
@@ -226,6 +233,10 @@ function Question({ bidId, kind, source, question, onUse }: Props) {
                 />
               </label>
               <small>Check the wording and remove any internal details. Saving sends nothing.</small>
+              {steps && access?.bid.id === bidId && access.user === data.user && (
+                <BidRfiQueue bid={access.bid} authUser={{ id: access.user }} inspect={{exclude:row?.id}} />
+              )}
+              </div>
             </div>
             <div className="rr-actions">
               <button type="button" style={BTN} disabled={busy} onClick={close}>

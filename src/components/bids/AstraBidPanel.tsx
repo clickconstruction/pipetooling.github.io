@@ -1,3 +1,5 @@
+import {AnswerAdvice,AnswerField} from './AnswerAdvice'
+import {questionAdvice,questionBody} from '../../lib/bids/answerAdvice'
 import { AstraEstimatePanel } from './AstraEstimatePanel'
 import { AstraVisibility } from './AstraVisibility'
 import { RobotRfi } from './RobotRfi'
@@ -11,6 +13,9 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, c
   const [answer, setAnswer] = useState('')
   if (!view) return null
   const result = view.result
+  const control={value:answer,onChange:setAnswer,disabled:busy}
+  const steps=!view.closed&&view.state==='waiting'&&view.visibility==='beside'&&!view.training&&result?.kind==='question'?
+   {question:questionBody(result.question),advice:questionAdvice(result.question),control}:undefined
   const actions = astraActions(view)
   const labels: Record<AstraAction, string> = {
     visibility: 'Save visibility',
@@ -24,7 +29,7 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, c
       {!(view.state === 'review' && !view.closed && result?.kind === 'draft') &&
         <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>}
       {view.closed && result?.kind==='question' && <p>{result.question}</p>}
-      {!view.closed && result?.kind === 'question' ? (
+      {steps?<><div>{steps.question}</div><AnswerAdvice advice={steps.advice} control={control}/><AnswerField label="Your answer for Astra" control={control}/></>:!view.closed && result?.kind === 'question' ? (
         <label>
           {result.question}
           <textarea value={answer} maxLength={2000} rows={3} disabled={busy} onChange={e => setAnswer(e.target.value)}
@@ -33,7 +38,7 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, c
       ) : null}
       {!view.closed && result?.kind === 'question' && <small>Your answer moves this bid to the front. Astra finishes its current bid first.</small>}
       {view.state === 'waiting' && result?.kind === 'question' && view.event && bidId && (
-        <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} />
+        <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} steps={steps} />
       )}
       {result?.kind === 'draft' && (result.estimate
         ? <AstraEstimatePanel bid={bidId} digest={result.planDigest} estimate={result.estimate} counts={result.lines} value={comparisonValue} />

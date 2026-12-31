@@ -71,4 +71,6 @@ Both passes request [drawing regions](../../docs/migrations/20261231032832_robot
 
 ## Clarifying a waiting question
 
+Both passes request a recommendation line and two complete actions within the existing question limit. The estimator can ignore or edit them. Updating the installed rounds script affects future turns. It never reclaims an existing bid or resumes one by itself.
+
 After queued work, a checker advertising clarification support can claim a [private second look](../../docs/migrations/20261231042929_robot_review_clarification.md). It checks the same file digest and starts an isolated model session with the drawings, the shared question and the reader’s recent exchange. The existing estimate session never receives those messages. Only a human answer resumes it.

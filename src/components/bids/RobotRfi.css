@@ -50,7 +50,7 @@
   justify-content: flex-end;
   border-top: 1px solid var(--border);
 }
-.robot-rfi-dialog .rr-body > label {
+.robot-rfi-dialog .aa-outgoing > label {
   display: grid;
   gap: 0.3rem;
   font-weight: 600;
@@ -75,4 +75,11 @@
 }
 .robot-rfi-dialog button {
   min-height: 40px;
+}
+
+.aa-outgoing, .aa-left {display:grid;gap:12px;align-content:start;min-width:0;}
+.robot-rfi-dialog.aa-wide {width:min(1100px,96vw)}
+@media(min-width:860px){
+ .robot-rfi-dialog.aa-wide .rr-body { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:22px; }
+ .robot-rfi-dialog.aa-wide .aa-left {padding-right:18px;border-right:1px solid var(--border)}
 }

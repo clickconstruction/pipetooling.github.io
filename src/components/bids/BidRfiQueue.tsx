@@ -1,3 +1,4 @@
+import { DraftInspector, QuickDraft, type QuickCapture } from './QuickDraft'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
@@ -47,7 +48,9 @@ type DraftFailure = { sheet_ref: string | null; question: string; why: string }
 // then this untyped view keeps strict mode honest without hand-editing generated types.
 const rfiDb = supabase as unknown as SupabaseClient
 
-export function BidRfiQueue({ bid, authUser, linked }: {
+export function BidRfiQueue({ bid, authUser, linked, quick, inspect }: {
+  inspect?: { exclude?: string }
+  quick?: QuickCapture
   bid: Pick<BidWithBuilder, 'id' | 'customer_id'> & { customers: { name: string | null } | null }
   authUser: Pick<User, 'id'> | null
   linked?: { id: string; onChange: () => void; edit: () => void }
@@ -55,6 +58,7 @@ export function BidRfiQueue({ bid, authUser, linked }: {
   const { showToast } = useToastContext()
   const [rfis, setRfis] = useState<RfiRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, reportError] = useState('')
   const [gcOptions, setGcOptions] = useState<GcOption[]>([])
   const [newQuestion, setNewQuestion] = useState('')
   const [newSheetRef, setNewSheetRef] = useState('')
@@ -75,18 +79,22 @@ export function BidRfiQueue({ bid, authUser, linked }: {
         'load bid RFIs'
       )
       setRfis((data ?? []) as RfiRow[])
+      reportError('')
     } catch (e) {
       // Client ships ahead of the migration (useIsDigitalTwin pattern): a missing table
       // means "queue not provisioned yet", never a broken tab.
       const msg = formatErrorMessage(e)
+      reportError(msg || 'Check access and try loading RFIs again.')
       if (!/does not exist/i.test(msg)) showToast(msg, 'error')
     } finally {
       setLoading(false)
     }
   }, [bid.id, showToast])
 
+  const quickMode=!!quick || !!inspect
   useEffect(() => {
     void loadRfis()
+    if(quickMode)return
     // GC options: the bid's own GC + every "also sent to" recipient (per-RFI pick default = all).
     void (async () => {
       try {
@@ -106,7 +114,7 @@ export function BidRfiQueue({ bid, authUser, linked }: {
         setGcOptions(bid.customers?.name ? [{ gc_customer_id: bid.customer_id ?? null, name: bid.customers.name }] : [])
       }
     })()
-  }, [bid.id, bid.customer_id, bid.customers?.name, loadRfis])
+  }, [bid.id, bid.customer_id, bid.customers?.name, loadRfis, quickMode])
 
   const stampLedger = useCallback(
     async (text: string) => {
@@ -208,6 +216,29 @@ export function BidRfiQueue({ bid, authUser, linked }: {
   const inputStyle = { padding: '0.45rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box' as const }
   const btnStyle = { padding: '0.35rem 0.7rem', borderRadius: 4, border: '1px solid var(--border-strong)', background: 'var(--surface)', cursor: 'pointer', font: 'inherit', fontSize: '0.8125rem' }
 
+  if(inspect) return loadError
+    ? <p role="alert">{loadError} <button type="button" onClick={()=>void loadRfis()}>Reload RFIs</button></p>
+    : loading ? <small>Checking drafts and replies…</small> : <DraftInspector rows={rfis} exclude={inspect.exclude}/>
+  if(quick) return <>
+    {loadError&&<p role="alert">{loadError} <button type="button" onClick={()=>void loadRfis()}>Reload RFIs</button></p>}
+    <QuickDraft quick={quick} rows={rfis} busy={busy} loading={loading||!!loadError}
+     save={async(question,sheet)=>{
+       if(!authUser?.id)return 'Sign in before saving a draft.'
+       setBusy(true)
+       try {
+        const data=await withSupabaseRetry(()=>rfiDb.from('bids_rfis')
+         .insert({bid_id:bid.id,question,sheet_ref:sheet||null,source:'manual',created_by:authUser.id})
+         .select('rfi_number, question, sheet_ref').single(),'save quick RFI draft',{maxRetries:0})
+        if(!data)throw new Error('Refresh RFIs to confirm whether it saved.')
+        await stampLedger(rfiAuditNote('created',{...(data as Pick<RfiRow,'rfi_number'|'question'|'sheet_ref'>),sent_via:null,sent_to:[],answer_ref:null}))
+        await loadRfis()
+        return ''
+       }catch(e){
+        await loadRfis()
+        return formatErrorMessage(e,'Could not confirm the draft.')+' Check the RFI list before trying again.'
+       }finally{setBusy(false)}
+     }}/>
+  </>
   return (
     <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.9rem 1rem', marginBottom: '1.25rem', background: 'var(--surface)' }}>
       {!linked && <>

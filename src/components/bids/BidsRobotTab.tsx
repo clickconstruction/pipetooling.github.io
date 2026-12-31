@@ -1,3 +1,6 @@
+import { SharedPreview } from './QuickRfi'
+import {AnswerAdvice} from './AnswerAdvice'
+import {questionAdvice} from '../../lib/bids/answerAdvice'
 import { FableReview } from './FableReview'
 import { EstimateHistory } from './EstimateHistory'
 import { QuestionPlan } from './QuestionPlan'
@@ -333,6 +336,9 @@ function ScopedReview({
                 <p>{message}</p>
                 <QuestionPlan bid={bid.id} question={shared} kind="open" auto
                   lead={text => <p style={{ whiteSpace: 'pre-wrap' }}>{text}</p>} />
+                <AnswerAdvice key={shared} advice={questionAdvice(shared)} />
+                <SharedPreview key={bid.id + shared} project={bid.project_name || 'Team question'} question={shared}
+                  evidence={<QuestionPlan bid={bid.id} question={shared} kind="open" />} />
               </section>
             </> : <>
               <small className="rr-kicker">{primary ? 'Next step' : 'Review status'}</small>

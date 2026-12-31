@@ -1,3 +1,5 @@
+import {QuickRfi} from './QuickRfi'
+import {planAdvice} from '../../lib/bids/answerAdvice'
 import { PriorityLabel } from './AstraPriorities'
 import { planFindings, type AstraLine } from '../../lib/bids/astraBid'
 import { AstraSource } from './AstraSource'
@@ -23,5 +25,12 @@ export function AstraCountSources({ bid, digest, line }: { bid: string; digest: 
         <AstraSource key={role + page + source} bid={bid} digest={digest} label={label}
           line={{ count: line.count, name: line.name + ' · ' + label, page, source }} />)
     })}
+    {findings.length>0&&<QuickRfi bidId={bid} question={line.name+' · '+findings[0]!.title} advice={planAdvice(line)}
+       sheet={'PDF '+line.page}
+       seed={'Please confirm the required scope and installation detail for '+line.name+'.'}
+       count={line.count} rate={line.rate}
+       evidence={<><p>{line.planCheck?.comparison??line.source}</p>{findings.map(f=><div key={f.key}><b>{f.title}</b> · {f.text}</div>)}
+        <AstraSource bid={bid} digest={digest} line={line} label="Quantity"/>
+        {line.links?.map(l=><AstraSource key={l.role+l.page+l.source} bid={bid} digest={digest} line={{...line,source:l.source,page:l.page}} label={roles[l.role]}/>)}</>}/>}
   </span>
 }
