@@ -2015,6 +2015,10 @@ Read-only, archived and digital twin accounts cannot file prices.
 
 ### Per-bid Robot Review
 
+Fable uses the assigned estimator and Astra release checks, including the training and blind restrictions.
+A dev can test a fixed fictional PDF without access to an estimator’s review.
+Only the service can read the job pricing packet or finish an estimate.
+
 Dev, master technician, assistant, controller and estimator can open Robot Review before Counts.
 Open assisted question text is shared through `astra_fleet` with active human estimators and devs, plus assistants, controllers and master technicians currently assigned an open human bid.
 Read-only, training, robot and archived accounts receive no shared questions.

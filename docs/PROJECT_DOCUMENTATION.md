@@ -1303,6 +1303,9 @@ uuid3           | Supply House C    | 0
 ### Robot Review before Counts
 The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tooling tab and ask Astra for a second look.
 
+Ask Fable too requests an independent takeoff for an eligible plumbing bid.
+The comparison groups matching entries and units and saves private review choices alongside the original estimates.
+
 [Robot Review](BIDS_SYSTEM.md#robot-review) shows the decision, cited drawings and optional marked close-ups in the per-bid review.
 Its picker alone adds the Bid Board stages, visible open questions and an [estimator recap](migrations/20261230224855_robot_review_recap.md).
 Opening a preview preserves unread changes.

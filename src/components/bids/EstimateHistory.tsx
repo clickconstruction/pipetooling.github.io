@@ -1,3 +1,4 @@
+import { FableHistory } from './FableReview'
 import { EmptyState } from '../EmptyState'
 import { useEffect, useState } from 'react'
 import { History, LockKeyhole, ChevronDown } from 'lucide-react'
@@ -515,6 +516,7 @@ function HistoryPanel({
             <LockKeyhole size={12} /> Internal only. Submitted prices and original estimates stay on file.{' '}
             {locked && onRevisit ? 'Revisit uses the existing Revise control for this session.' : ''}
           </small>
+          {!readOnly && <FableHistory bid={bid.id} key={bid.id} />}
           <PriorEstimates bid={bid} readOnly={readOnly} />
           <strong>Pricing decisions</strong>
           {list?.length === 0 && <p>No saved strategy yet. Record one in Pricing.</p>}

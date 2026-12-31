@@ -5,6 +5,7 @@ import { EstimateHistory } from './EstimateHistory'
 import { addEstimateNote, savePriceDecision } from '../../hooks/usePriceDecisions'
 import type { DecisionInput } from '../../lib/bids/priceDecisions'
 const user = vi.hoisted(() => ({ role: 'estimator', readOnly: false }))
+vi.mock('../../hooks/useFable', () => ({ useFableHistory: () => [] }))
 vi.mock('../../hooks/useAuth', () => ({ useOptionalAuth: () => user }))
 vi.mock('../../hooks/usePriceDecisions', () => ({
   decisionsForBid: vi.fn(async () => []),

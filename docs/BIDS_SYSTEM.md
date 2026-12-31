@@ -483,6 +483,8 @@ The status sheet gives the recorded times in Central time.
 
 ### Robot Review
 
+Fable is optional on eligible Beside me plumbing bids. Request both on new work or add Fable to an existing Astra run. The comparison requires the same PDF and compatible installed rates and travel. Assessment of a human quantity uses exact unambiguous worksheet names. An unmatched row stays unassigned. Private decisions are appended under Estimate history. The application never automatically applies one estimator’s choices to the other.
+
 Astra ties each fixture to a quantity page and optional description and installation detail pages in the same PDF.
 The verified pricing reference connects a priced item to its original count even after sorting or renaming.
 Counts and Takeoff evidence use the same digest-checked preview.

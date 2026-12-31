@@ -2,10 +2,22 @@
 title: compare a full plumbing bid with Astra
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator
-keywords: Astra, robot, plumbing, fixtures, bid board, answer, test, Beside me, count
+keywords: Astra, Fable, compare estimates, robot, plumbing, fixtures, bid board, answer, test, Beside me, count
 where: /bids
 ---
 Astra can prepare a plumbing base bid for internal comparison on an unsent plumbing bid assigned to you. With automatic pickup on, Astra can start work even before a bid has an estimator. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
+
+## Request an independent estimate from Fable
+
+Open [Robot Review](/bids?tab=robot) on your unsent plumbing bid. Choose **Bid beside me** for an eligible plan. Choose **Ask both to estimate** on a fresh bid or **Ask Fable too** if Astra has started. Only approve a PDF that can be processed by Anthropic with 30-day retention. Use one PDF with up to 16 pages and 12 MB. Each request uses the company account.
+
+Fable receives the plan and a catalog without your prices, strategy or answers. If you gave Astra answers, the comparison labels that assistance. Use **Retry Fable** after a pause to leave Astra in place. If plans or rates changed, check both originals and the current revision before requesting new work.
+
+## Check the differences
+
+Switch between **Qty** and **Cost**. Open **Why?** to check the cost gap and travel. A dash means the worksheet line could not be matched. Check your counts even when both estimates agree. Open a row, read the evidence and use the PDF page to confirm scope. Choose a quantity or enter your own. Use zero to exclude the line.
+
+Choose **Keep in draft** for each decision. Use **Save reviewed draft** and **Save to history** before leaving the page. Open **Estimate history** to find saved choices and private questions. Saving does not edit Counts, change Pricing or send a question.
 
 ## Review a bid before Counts
 

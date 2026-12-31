@@ -2418,6 +2418,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "drive-intake",
   "drive-link",
   "driving-distance",
+  "fable-estimate",
   "file-index-sweep",
   "file-submittal-package",
   "first-look",
