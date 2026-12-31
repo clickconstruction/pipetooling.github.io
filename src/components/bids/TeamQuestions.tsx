@@ -47,8 +47,9 @@ export function TeamQuestions({
             {bid.bid_due_date &&
               ' · Due ' + formatWorkDateYmdFriendly(bid.bid_due_date)}
           </div>
-          <p style={{ whiteSpace: 'pre-wrap' }}>{question}</p>
-          <QuestionPlan bid={bid.id} question={question} kind="open" />
+          {!select && <p style={{ whiteSpace: 'pre-wrap' }}>{question}</p>}
+          <QuestionPlan bid={bid.id} question={question} kind="open"
+            lead={select ? text => <p style={{ whiteSpace: 'pre-wrap' }}>{text}</p> : undefined} />
           {select && (
             <button type="button" style={BTN} onClick={() => select(bid)}>
               Open Robot Review

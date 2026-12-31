@@ -213,11 +213,9 @@ export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: s
                 {when(d.at)} · Answer to Astra
                 {visit.oldAnswers.includes(d) && ' · Earlier run'}
               </small>
-              <p>
-                <strong>{d.question.question}</strong>
-              </p>
-              <p>{d.answer}</p>
-              {!visit.oldAnswers.includes(d) && <QuestionPlan bid={bid} question={d.question.question} kind="answer" />}
+              {visit.oldAnswers.includes(d) ? <><p><strong>{d.question.question}</strong></p><p>{d.answer}</p></> :
+                <QuestionPlan bid={bid} question={d.question.question} kind="answer"
+                  lead={text => <><p><strong>{text}</strong></p><p>{d.answer}</p></>} />}
             </article>
           ))}
         </div>

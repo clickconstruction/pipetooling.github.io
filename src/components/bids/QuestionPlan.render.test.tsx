@@ -94,3 +94,47 @@ it('keeps the underlying question drawer open when Escape closes the sheet', () 
     proto.close = hide
   }
 })
+
+it('checks the original question before opening Count Tooling and rejects changed plans', async () => {
+  const proto = HTMLDialogElement.prototype
+  const show = proto.showModal
+  const hide = proto.close
+  proto.showModal = function () {
+    this.open = true
+  }
+  proto.close = function () {
+    this.open = false
+  }
+  try {
+    const blob = new Blob(['abc'])
+    Object.defineProperty(blob, 'arrayBuffer', {
+      value: async () => new TextEncoder().encode('abc').buffer,
+    })
+    invoke.mockReset().mockResolvedValue({ data: blob, error: null })
+    rpc.mockResolvedValue({ data: null, error: null })
+    const text = 'Check P1 or P2?'
+    const { unmount } = render(
+      <QuestionPlan
+        bid="one"
+        question={text}
+        kind="open"
+        lead={(words) => <p>{words}</p>}
+      />,
+    )
+    expect(invoke).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'P2' }))
+    await screen.findByText(/question or plan has changed/)
+    expect(JSON.parse(rpc.mock.calls[0]![1].p_answer)).toMatchObject({
+      question: text,
+      kind: 'open',
+    })
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(load).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Close Count Tooling' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+  } finally {
+    proto.showModal = show
+    proto.close = hide
+  }
+})

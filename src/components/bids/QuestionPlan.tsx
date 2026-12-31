@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileSearch, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
-import { supabase } from '../../lib/supabase'
-import { withSupabaseRetry } from '../../utils/errorHandling'
+import { verifiedQuestionPlan } from '../../lib/bids/verifiedQuestionPlan'
+import { CitedQuestion } from './CitedQuestion'
+import { printedSheet, citedPage } from '../../lib/bids/citedSheet'
+import type { ReactNode } from 'react'
 import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
 import type { PageLabel } from '../../lib/bids/astraSource'
 import {
@@ -21,6 +23,8 @@ type Props = {
   question: string
   kind: 'open' | 'answer'
   auto?: boolean
+  lead?: (text: ReactNode) => ReactNode
+  prose?: (text: string) => ReactNode
 }
 type Plan = {
   doc: PDFDocumentProxy
@@ -28,6 +32,8 @@ type Plan = {
   bytes: ArrayBuffer
   initial: number | null
   choices: ReturnType<typeof sheetChoices>
+  kind: Props['kind']
+  linkCaption: boolean
 }
 
 // Remount before paint when switching bids, answers or questions. Keep the
@@ -41,60 +47,30 @@ export function QuestionPlan(props: Props) {
   )
 }
 
-function Source({ bid, question, kind, auto }: Props) {
+function Source({ bid, question, kind, auto, lead, prose }: Props) {
   const [attempt, start] = useState(auto ? 1 : 0)
   const [plan, setPlan] = useState<Plan>()
   const [error, fail] = useState('')
   const [selected, select] = useState<number>()
+  const linked = !!lead
   useEffect(() => {
     if (!attempt) return
     const controller = new AbortController()
     const { signal } = controller
     let task: PDFDocumentLoadingTask | undefined
     async function load() {
-      const file = await withSupabaseRetry<Blob>(
-        async () => {
-          const result = await supabase.functions.invoke<Blob>('plan-fetch', {
-            body: { bid },
-            signal,
-          })
-          const headers = result.response?.headers
-          if (
-            headers?.has('X-Plan-Note') ||
-            Number(headers?.get('X-Plan-Parts') ?? 1) !== 1
-          )
-            throw new Error('Incomplete plan')
-          return result
-        },
-        'open question plan',
-        { maxRetries: 0 },
+      const checked = await verifiedQuestionPlan(
+        { bid, question, kind },
+        signal,
       )
       if (signal.aborted) return
-      if (!(file instanceof Blob) || !file.size || file.size > 12 * 1024 * 1024)
-        throw new Error('plan')
-      const bytes = await file.arrayBuffer()
-      const hash = await crypto.subtle.digest('SHA-256', bytes)
-      const digest = Array.from(new Uint8Array(hash), (n) =>
-        n.toString(16).padStart(2, '0'),
-      ).join('')
-      if (signal.aborted) return
-      const matched = await withSupabaseRetry(
-        () =>
-          supabase.rpc('astra_bid', {
-            p_bid: bid,
-            p_action: 'question_plan',
-            p_answer: JSON.stringify({ digest, kind, question }),
-          }),
-        'verify question plan',
-        { maxRetries: 0 },
-      )
-      if (signal.aborted) return
-      if (matched !== true) {
+      if (!checked) {
         fail(
           'Couldn’t match this question to the current plans. Refresh Robot Review before using this sheet.',
         )
         return
       }
+      const { bytes, digest } = checked
       task = await getPdfLoadingTask(bytes)
       if (signal.aborted) {
         void task.destroy()
@@ -104,21 +80,42 @@ function Source({ bid, question, kind, auto }: Props) {
       if (!doc.numPages || doc.numPages > 16) throw new Error('pages')
       const hints = questionHints(question)
       const labels: PageLabel[][] = []
+      const printed: (string | null)[] = []
       const search =
         doc.numPages > 1 &&
         hints.pages.length !== 1 &&
         !!(hints.sheets.length || hints.targets.length)
       for (let n = 1; n <= doc.numPages; n++) {
         if (signal.aborted) return
-        labels.push(search ? await planLabels(await doc.getPage(n)) : [])
+        if (!search) {
+          labels.push([])
+          continue
+        }
+        const sheet = await doc.getPage(n)
+        const words = await planLabels(sheet)
+        labels.push(words)
+        const { width, height } = sheet.getViewport({ scale: 1 })
+        if (linked) printed.push(printedSheet({ labels: words, width, height }))
       }
+      const exact = hints.sheets.flatMap((key) => {
+        const page = citedPage(key, printed)
+        return page ? [{ page, sheet: key, score: 5 }] : []
+      })
+      const other = sheetChoices(hints, labels).filter(
+        (item) => !exact.some((hit) => hit.page === item.page),
+      )
       if (!signal.aborted)
         setPlan({
+          kind,
+          linkCaption: linked,
           doc,
           digest,
           bytes,
-          initial: initialSheet(hints, labels),
-          choices: sheetChoices(hints, labels),
+          initial:
+            hints.sheets.length === 1 && exact.length
+              ? exact[0]!.page
+              : initialSheet(hints, labels),
+          choices: [...exact, ...other],
         })
     }
     void load().catch(() => {
@@ -129,72 +126,83 @@ function Source({ bid, question, kind, auto }: Props) {
       controller.abort()
       void task?.destroy()
     }
-  }, [attempt, bid, kind, question])
+  }, [attempt, bid, kind, question, linked])
   const page = selected ?? plan?.initial
   return (
-    <figure className="rq-plan">
-      {!attempt ? (
-        <button type="button" onClick={() => start(1)}>
-          <FileSearch size={16} /> Show plan
-        </button>
-      ) : error ? (
-        <small role="status">
-          {error}{' '}
-          <button
-            type="button"
-            onClick={() => {
-              fail('')
-              start((n) => n + 1)
-            }}
-          >
-            Try again
-          </button>
-        </small>
-      ) : !plan ? (
-        <small role="status">Checking the question against the plans…</small>
-      ) : plan.initial === null && plan.doc.numPages > 1 ? (
-        <SheetChoices plan={plan} bid={bid} question={question} />
-      ) : (
-        <>
-          {plan.doc.numPages > 1 && (
-            <label>
-              <span>PDF page</span>
-              <select
-                aria-label="PDF page for this question"
-                value={page ?? ''}
-                onChange={(e) => select(Number(e.target.value))}
-              >
-                {!page && (
-                  <option value="" disabled>
-                    Select
-                  </option>
-                )}
-                {Array.from({ length: plan.doc.numPages }, (_, i) => (
-                  <option value={i + 1} key={i}>
-                    {i + 1} of {plan.doc.numPages}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {page ? (
-            <Thumbnail
-              key={page}
-              plan={plan}
-              bid={bid}
-              question={question}
-              page={page}
-            />
-          ) : (
-            plan.doc.numPages === 1 && (
-              <button type="button" onClick={() => select(1)}>
-                Cited page unavailable · Check page 1
-              </button>
-            )
-          )}
-        </>
+    <>
+      {lead?.(
+        <CitedQuestion
+          bid={bid}
+          question={question}
+          kind={kind}
+          bytes={plan?.bytes}
+          prose={prose}
+        />,
       )}
-    </figure>
+      <figure className="rq-plan">
+        {!attempt ? (
+          <button type="button" onClick={() => start(1)}>
+            <FileSearch size={16} /> Show plan
+          </button>
+        ) : error ? (
+          <small role="status">
+            {error}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                fail('')
+                start((n) => n + 1)
+              }}
+            >
+              Try again
+            </button>
+          </small>
+        ) : !plan ? (
+          <small role="status">Checking the question against the plans…</small>
+        ) : plan.initial === null && plan.doc.numPages > 1 ? (
+          <SheetChoices plan={plan} bid={bid} question={question} />
+        ) : (
+          <>
+            {plan.doc.numPages > 1 && (
+              <label>
+                <span>PDF page</span>
+                <select
+                  aria-label="PDF page for this question"
+                  value={page ?? ''}
+                  onChange={(e) => select(Number(e.target.value))}
+                >
+                  {!page && (
+                    <option value="" disabled>
+                      Select
+                    </option>
+                  )}
+                  {Array.from({ length: plan.doc.numPages }, (_, i) => (
+                    <option value={i + 1} key={i}>
+                      {i + 1} of {plan.doc.numPages}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {page ? (
+              <Thumbnail
+                key={page}
+                plan={plan}
+                bid={bid}
+                question={question}
+                page={page}
+              />
+            ) : (
+              plan.doc.numPages === 1 && (
+                <button type="button" onClick={() => select(1)}>
+                  Cited page unavailable · Check page 1
+                </button>
+              )
+            )}
+          </>
+        )}
+      </figure>
+    </>
   )
 }
 
@@ -376,6 +384,7 @@ function Thumbnail({
           bid={bid}
           digest={plan.digest}
           verifiedPlan={plan.bytes}
+          citationKind={plan.linkCaption ? plan.kind : undefined}
           line={{
             page,
             name: f?.target.label ?? 'Question on the plans',

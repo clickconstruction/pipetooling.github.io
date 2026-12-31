@@ -1,0 +1,76 @@
+.rq-words button.rq-cite.ap-reference {
+  display: inline;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.rq-words
+  button.rq-cite.ap-reference:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--bg-violet-100);
+  color: var(--text-violet-800);
+}
+dialog.rq-count {
+  width: min(96vw, 100rem);
+  max-width: none;
+  max-height: 96dvh;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: none;
+  border-radius: 12px;
+}
+dialog.rq-count::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.rq-count-heading {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+}
+.rq-count-heading span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.rq-count-heading button {
+  margin-left: auto;
+  cursor: pointer;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 0.4rem;
+  display: flex;
+}
+.rq-count iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 68dvh;
+}
+.rq-count iframe[aria-hidden='true'] {
+  visibility: hidden;
+  position: absolute;
+  top: 0;
+}
+.rq-count p,
+.rq-count .rq-words {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.rq-count .rq-words {
+  font-size: 0.93rem;
+  max-height: 16dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+}

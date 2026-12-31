@@ -27,7 +27,9 @@ When history is available, choose **Save RFI wording** or **Save Supplier wordin
 
 ## Check the drawing behind a question
 
-Open the question count in **Robot Review**. Tap the plan image or choose **Show plan**. The outline points to a room or detail label. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
+Open the question count in **Robot Review**. Choose an underlined sheet number in an Astra question. **Count Tooling** opens that drawing for viewing only. Choose another sheet number below the drawing to switch sheets. Close the viewer to return to your answer.
+
+If the sheet number is unclear, compare the drawings. Tap the plan image or choose **Show plan**. The outline points to a room or detail label. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
 
 If several drawings could apply, open either thumbnail or use the arrows to compare the next pair. The page numbers under the images are PDF pages. Check each possible match against the sheet title. If the question or file has changed, refresh the review and check the latest plans before answering. Saved answers from the current run also offer a plan preview.
 

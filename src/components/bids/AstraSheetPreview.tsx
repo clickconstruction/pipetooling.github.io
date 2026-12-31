@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CitedQuestion } from './CitedQuestion'
 import { createPortal } from 'react-dom'
 import { Maximize, Minus, Plus, X } from 'lucide-react'
 import type { PDFDocumentLoadingTask } from 'pdfjs-dist'
@@ -14,11 +15,12 @@ type Props = {
   target: SourceTarget | null
   verifiedPlan?: ArrayBuffer
   question?: string
+  citationKind?: 'open' | 'answer'
   close: () => void
 }
 type Drawing = { width: number; height: number; labels: PageLabel[] }
 
-export function AstraSheetPreview({ bid, line, digest, target, close, verifiedPlan, question }: Props) {
+export function AstraSheetPreview({ bid, line, digest, target, close, verifiedPlan, question, citationKind }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -142,7 +144,8 @@ export function AstraSheetPreview({ bid, line, digest, target, close, verifiedPl
             }} />}
           </div>
         </div>
-        {question && <div className="ap-caption">{question}</div>}
+        {question && <div className="ap-caption">{citationKind ?
+          <CitedQuestion bid={bid} question={question} kind={citationKind} bytes={verifiedPlan} /> : question}</div>}
         {line.count != null && <div className="ap-caption">
           {linkedReferences(line.source).map(({ part, target: t }, i) => t ?
             <button type="button" className="ap-reference" key={i} onClick={() => select(t)}>{part}</button> : part)}
