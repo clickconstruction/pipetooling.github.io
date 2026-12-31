@@ -4115,6 +4115,7 @@ The main bid management system.
 Bid Board is the first tab showing all bids in a list.
 **Button history** lets a developer read the [presses on a bid in visit order](BIDS_SYSTEM.md#button-history).
 **Consolidated** is the default Bid Board view for active estimating when both views are available.
+**Board tools** opens the view switch and other bid tools in Consolidated.
 **Robot pipeline** shows current work, queue positions and completion times from a bid’s robot sentence.
 **Worklist** collects outgoing bids.
 **Sent bids** shows bids with a sent date, newest first, including those already won or lost.

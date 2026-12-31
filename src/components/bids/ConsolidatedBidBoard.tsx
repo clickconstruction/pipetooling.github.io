@@ -1,3 +1,4 @@
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { EstimateHistory } from './EstimateHistory'
 import { EstimatingInsights, BidComparison, ShareButton, type Explore } from './EstimatingInsights'
 import type { Insight } from '../../lib/research/estimatingInsights'
@@ -26,7 +27,7 @@ import { compareActivity, reviewOf, statusOf, type Filters } from '../../lib/bid
 import './ConsolidatedBidBoard.css'
 import './ConsolidatedBoard.css'
 
-import { Users, Bot, ChevronDown, Map as MapIcon, ChartNoAxesCombined } from 'lucide-react'
+import { Activity, User, Users, Bot, ChevronDown, Map as MapIcon, ChartNoAxesCombined } from 'lucide-react'
 
 type Props = {
   consolidated: ConsolidatedControls & {
@@ -443,57 +444,140 @@ export function ConsolidatedBidBoard(p: Props) {
     )
   }
 
-  const buttons = <>
-        {tabs.map((name) => (
-          <button type="button" key={name} aria-pressed={view === name} data-bid-action={`Team/${name.toLowerCase().replace(/[ /]/g, '-')}`} onClick={() => setTab(name)}>
-            {name} <b>{lists[name].length}</b>
-          </button>
-        ))}
-</>
-  const selectors = <>
-        {!!data.size&&<>
-          <button type="button" className="ei-launch" onClick={()=>explore({tab:0})}><ChartNoAxesCombined size={16}/> Estimating Insights</button>
-          {c.review}
-          <select aria-label="Project type filter" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All project types</option>{[...projectTypes,'Unlabeled'].map(t=><option key={t}>{t}</option>)}</select>
-          <select aria-label="Work filter" value={work} onChange={e=>setWork(e.target.value)}><option value="">All work</option>{[...workTypes,'Unlabeled'].map(t=><option key={t} value={t}>{workName(t)}</option>)}</select>
-          {(category||work)&&<button type="button" onClick={()=>{setCategory('');setWork('')}}>Clear labels</button>}
-          {c.historyNotice}
-        </>}
-        <button type="button" aria-pressed={selected === p.userId} onClick={()=>setFilter(selected === p.userId ? '*' : p.userId)}>My bids</button>
-        {c.map && <button type="button" aria-label="Map" title="Map" aria-pressed={showMap} onClick={()=>setShowMap(!showMap)}><MapIcon size={16}/></button>}
-        {c.health && <button type="button" aria-label="Estimating health" title="Estimating health"
-          onClick={()=>document.getElementById('bid-board-health-section')?.scrollIntoView()}><ChartNoAxesCombined size={16}/></button>}
-        <span className="bt-filter">
-          <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
-            <option value="*">Everyone</option>
-            {!people.has(p.userId) && <option value={p.userId}>Me</option>}
-            {selected!=='*' && selected!==p.userId && !people.has(selected) && <option value={selected}>Saved person unavailable</option>}
-            {[...people]
-              .sort((a, b) => a[1].localeCompare(b[1]))
-              .map(([id, name]) => (
-                <option key={id} value={id}>
-                  {id===p.userId ? name+' (me)' : name}
-                </option>
-              ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </span>
-        <span className="bt-filter">
-          <select
-            aria-label="Group bids"
-            value={bySite ? 'site' : byPerson ? 'person' : 'task'}
-            onChange={(e) => {
-              c.personal.update({personKey:undefined,byPerson:e.target.value==='person',filters:{...c.filters,group:e.target.value==='site'}})
-            }}
-          >
-            <option value="task">{view === 'Pipeline' ? 'By stage' : 'By task'}</option>
-            <option value="site">By development</option>
-            <option value="person">By person</option>
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </span>
-        {!!(current.length||filtered) && <button className="bt-toggle-breakdown" type="button" aria-expanded={!compact} aria-controls="breakdown" onClick={()=>c.personal.update({compact:!compact})}>{compact?'Show':'Hide'} people &amp; robots</button>}
-</>
+  const buttons = (
+    <>
+      {tabs.map((name) => (
+        <button
+          type="button"
+          key={name}
+          aria-pressed={view === name}
+          data-bid-action={`Team/${name.toLowerCase().replace(/[ /]/g, '-')}`}
+          onClick={() => setTab(name)}
+        >
+          {name} <WorkedOutValue>{lists[name].length}</WorkedOutValue>
+        </button>
+      ))}
+    </>
+  )
+  const reports = (
+    <>
+      {c.map && (
+        <button type="button" aria-pressed={showMap} onClick={() => setShowMap(!showMap)}>
+          <MapIcon size={15} /> Map
+        </button>
+      )}
+      {!!data.size && (
+        <button type="button" onClick={() => explore({ tab: 0 })}>
+          <ChartNoAxesCombined size={16} /> Estimating Insights
+        </button>
+      )}
+      {c.health && (
+        <button
+          type="button"
+          title="Estimating health"
+          onClick={() => document.getElementById('bid-board-health-section')?.scrollIntoView()}
+        >
+          <Activity size={16} /> Bid health
+        </button>
+      )}
+    </>
+  )
+  const members = (
+    <>
+      <span className="cu-select">
+        <User size={15} />
+        <select
+          title="Estimator or account manager"
+          aria-label="Filter by team member"
+          value={selected}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="*">Everyone</option>
+          {!people.has(p.userId) && <option value={p.userId}>Me</option>}
+          {selected !== '*' && selected !== p.userId && !people.has(selected) && (
+            <option value={selected}>Saved person unavailable</option>
+          )}
+          {[...people]
+            .sort((a, b) => a[1].localeCompare(b[1]))
+            .map(([id, name]) => (
+              <option key={id} value={id}>
+                {id === p.userId ? name + ' (me)' : name}
+              </option>
+            ))}
+        </select>
+        <ChevronDown size={16} aria-hidden="true" />
+      </span>
+
+      <button
+        type="button"
+        aria-pressed={selected === p.userId}
+        onClick={() => setFilter(selected === p.userId ? '*' : p.userId)}
+      >
+        My bids
+      </button>
+    </>
+  )
+  const grouping = (
+    <span className="cu-select">
+      <select
+        aria-label="Group bids"
+        value={bySite ? 'site' : byPerson ? 'person' : 'task'}
+        onChange={(e) => {
+          c.personal.update({
+            personKey: undefined,
+            byPerson: e.target.value === 'person',
+            filters: { ...c.filters, group: e.target.value === 'site' },
+          })
+        }}
+      >
+        <option value="task">{view === 'Pipeline' ? 'Group by Stage' : 'Group by Task'}</option>
+        <option value="site">Group by Development</option>
+        <option value="person">Group by Person</option>
+      </select>
+      <ChevronDown size={16} aria-hidden="true" />
+    </span>
+  )
+  const projects = !!data.size && (
+    <>
+      <span className="cu-select">
+        <select
+          aria-label="Project type filter"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
+          <option value="">Project type</option>
+          {[...projectTypes, 'Unlabeled'].map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+        <ChevronDown size={14} />
+      </span>
+      <span className="cu-select">
+        <select aria-label="Work filter" value={work} onChange={(e) => setWork(e.target.value)}>
+          <option value="">Work</option>
+          {[...workTypes, 'Unlabeled'].map((t) => (
+            <option key={t} value={t}>
+              {workName(t)}
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={14} />
+      </span>
+    </>
+  )
+  const breakdownToggle = !!(current.length || filtered) && (
+    <button
+      className="bt-toggle-breakdown"
+      type="button"
+      aria-expanded={!compact}
+      aria-controls="breakdown"
+      onClick={() => c.personal.update({ compact: !compact })}
+    >
+      <Users size={16} />
+      {compact ? 'Show' : 'Hide'} people &amp; robots
+      <ChevronDown size={14} />
+    </button>
+  )
   const content = <>
       {!!(current.length||filtered) && <div id="breakdown" className={'bt-slices'+(compact?' compact':'')}>
         {breakdown(false)}
@@ -574,7 +658,10 @@ export function ConsolidatedBidBoard(p: Props) {
       close={()=>{display(undefined);selectReportBid('')}} draw={id=>{const row=rows.find(r=>r.b.id===id);return row?renderRow(row):<p>Bid is no longer available.</p>}}/>
   </div>
   return <div className="bt-board bc-board">
-    <ConsolidatedToolbar controls={c} tabs={buttons} filters={selectors} rows={rows.map(r=>r.b)}
+    <ConsolidatedToolbar controls={c} tabs={buttons} reports={reports} members={members}
+      grouping={grouping} projects={projects} breakdown={breakdownToggle} labels={!!data.size && c.review}
+      historyNotice={!!data.size && c.historyNotice} labelCount={Number(!!category)+Number(!!work)}
+      clearLabels={()=>{setCategory('');setWork('')}} rows={rows.map(r=>r.b)}
       visible={new Set(visible.map(r=>r.b.id))} list={new Set(allInList.map(r=>r.b.id))}
       person={new Set(byMember.map(r=>r.b.id))} who={selected==='*'?'Everyone':people.get(selected)||(selected===p.userId?'Me':'Saved person unavailable')}>
       {content}

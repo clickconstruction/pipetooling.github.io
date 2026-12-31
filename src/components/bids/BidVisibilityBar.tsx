@@ -1,5 +1,6 @@
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { House, CirclePlay, CirclePause, Archive, Clock3, ChevronRight, ChevronDown } from 'lucide-react'
+import { Square, SquareCheck, House, CirclePlay, CirclePause, Archive, Clock3, ChevronRight, ChevronDown } from 'lucide-react'
 import { useToastContext } from '../../contexts/ToastContext'
 import { Link } from 'react-router-dom'
 import { formatWorkDateYmdFriendly as date } from '../../utils/dateUtils'
@@ -24,7 +25,13 @@ const periods = [
   [12, 'months'],
 ] as const
 export type BarProps = {
-  universal?: boolean
+  universal?: (controls: {
+    input: ReactNode
+    status: ReactNode
+    development: ReactNode
+    inactivity: ReactNode
+    closePanel: () => void
+  }) => ReactNode
   filters: Filters
   change: (f: Partial<Filters>) => void
   clear: () => void
@@ -95,7 +102,7 @@ export function BidVisibilityBar({
       <button
         type="button"
         key={name}
-        className="bv-key"
+        className={universal ? 'cu-view' : 'bv-key'}
         title={name}
         aria-label={name + (count != null ? ' ' + count : '')}
         aria-pressed={selected}
@@ -105,14 +112,77 @@ export function BidVisibilityBar({
           action()
         }}
       >
-        <span>
-          {icon}
-          {count != null && <b>{count}</b>}
-        </span>
-        <small>{name}</small>
+        {universal ? (
+          count != null ? (
+            <>
+              {selected ? <SquareCheck size={15} /> : <Square size={15} />}
+              {name} <WorkedOutValue>{count}</WorkedOutValue>
+            </>
+          ) : (
+            <>
+              {name === 'Developments' ? 'Development' : name}
+              <ChevronDown size={14} />
+            </>
+          )
+        ) : (
+          <span>
+            {icon}
+            {count != null && <b>{count}</b>}
+          </span>
+        )}
+        {!universal && <small>{name}</small>}
       </button>
     )
   }
+  const input = (
+    <input
+      type="search"
+      placeholder={universal ? 'Search all bids, projects, GCs…' : 'Search bids'}
+      aria-label={universal ? 'Search all bids' : 'Search bids'}
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+    />
+  )
+  const development = press(
+    'Developments',
+    <House />,
+    () => {
+      setFind('')
+      setPanel(panel === 'sites' ? null : 'sites')
+    },
+    !!f.sites.length,
+  )
+  const status = (
+    <div
+      className={universal ? 'cu-views' : 'bv-views'}
+      role="group"
+      aria-label="Unsent and pending bids, select one or more views"
+    >
+      {universal && (
+        <span
+          className="cu-scope"
+          title="Status counts cover all unsent and pending bids. Shown and hidden counts cover the selected list."
+        >
+          Unsent &amp; pending
+        </span>
+      )}
+      {views.map(([view, name, Icon]) =>
+        press(
+          name,
+          <Icon />,
+          () => {
+            const next = toggleView(f.views, view)
+            if (next === f.views) showToast(`Select another view before turning off ${name}.`)
+            else change({ views: next })
+            setPanel(null)
+          },
+          f.views.includes(view),
+          counts[view],
+        ),
+      )}
+    </div>
+  )
+  const inactivity = press('Inactivity', <Clock3 />, () => setPanel(panel === 'age' ? null : 'age'), changed)
   return (
     <div
       className="bv-bar"
@@ -124,53 +194,29 @@ export function BidVisibilityBar({
         }
       }}
     >
-      <div className="bv-top" data-expanded={expanded || !!panel}>
-        <input
-          type="search"
-          placeholder={universal ? "Search all bids, projects, GCs…" : "Search bids"}
-          aria-label={universal ? "Search all bids" : "Search bids"}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div
-          className="bv-keys"
-          onPointerEnter={(e) => {
-            if (e.pointerType === 'mouse' && e.currentTarget.offsetWidth < (root.current?.offsetWidth ?? 0)) setExpanded(true)
-          }}
-          onPointerLeave={() => setExpanded(false)}
-          onFocus={(e) => {
-            if (e.target.matches(':focus-visible')) setExpanded(true)
-          }}
-        >
-          {press(
-            'Developments',
-            <House />,
-            () => {
-              setFind('')
-              setPanel(panel === 'sites' ? null : 'sites')
-            },
-            !!f.sites.length,
-          )}
-          <div className="bv-views" role="group" aria-label="Unsent and pending bids, select one or more views">
-            {views.map(([view, name, Icon]) =>
-              press(
-                name,
-                <Icon />,
-                () => {
-                  const next = toggleView(f.views, view)
-                  if (next === f.views) showToast(`Select another view before turning off ${name}.`)
-                  else change({ views: next })
-                  setPanel(null)
-                },
-                f.views.includes(view),
-                counts[view],
-              ),
-            )}
+      {universal ? (
+        universal({ input, development, status, inactivity, closePanel: () => setPanel(null) })
+      ) : (
+        <div className="bv-top" data-expanded={expanded || !!panel}>
+          {input}
+          <div
+            className="bv-keys"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse' && e.currentTarget.offsetWidth < (root.current?.offsetWidth ?? 0))
+                setExpanded(true)
+            }}
+            onPointerLeave={() => setExpanded(false)}
+            onFocus={(e) => {
+              if (e.target.matches(':focus-visible')) setExpanded(true)
+            }}
+          >
+            {development}
+            {status}
+            {inactivity}
           </div>
-          {press('Inactivity', <Clock3 />, () => setPanel(panel === 'age' ? null : 'age'), changed)}
+          {tools}
         </div>
-        {tools}
-      </div>
+      )}
       {panel === 'sites' && (
         <section className="bv-panel" aria-label="Developments">
           <div className="bv-line">

@@ -237,6 +237,41 @@ describe('Bids — the By builder lens’s View submissions door', () => {
 })
 
 describe('Bid Board view switch', () => {
+  it('keeps board tools, filters and the visibility breakdown together on Consolidated', async () => {
+    smoke.unsent = true
+    await landOnBoard('estimator')
+    const button = (name: string | RegExp) => screen.getByRole('button', { name })
+    const header = document.querySelector('.cu-head')!
+    expect(header.contains(button('My bids'))).toBe(true)
+    expect(header.contains(button('View preferences'))).toBe(true)
+    expect(button('More board tools').textContent).toContain('Board tools')
+    expect(button('Visibility breakdown').textContent).toMatch(/1 of 1 shown.*0 hidden/)
+    fireEvent.keyDown(document.body, { key: '/' })
+    expect(document.activeElement).toBe(screen.getByLabelText('Search all bids'))
+    fireEvent.click(button('Filters'))
+    expect(button('Filters').getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(button('Parked 0'))
+    expect(button('Active 1').getAttribute('aria-pressed')).toBe('true')
+    expect(button('Parked 0').getAttribute('aria-pressed')).toBe('true')
+    expect(button('Pipeline 1').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(button('Developments'))
+    expect(screen.getByPlaceholderText('Find a development')).toBeTruthy()
+    fireEvent.click(button('Tools'))
+    expect(screen.queryByPlaceholderText('Find a development')).toBeNull()
+    expect(button('Filters 1').getAttribute('aria-expanded')).toBe('false')
+    expect(button('Tools').getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(button('Clear filters'))
+    expect(button('Parked 0').getAttribute('aria-pressed')).toBe('false')
+    fireEvent.change(screen.getByLabelText('Project type filter'), { target: { value: 'Healthcare' } })
+    expect(button('Visibility breakdown').textContent).toMatch(/0 of 1 shown.*1 hidden/)
+    fireEvent.click(button('Clear filters'))
+    expect((screen.getByLabelText('Project type filter') as HTMLSelectElement).value).toBe('')
+    fireEvent.click(button('Visibility breakdown'))
+    expect(screen.getByText('0 hidden in Pipeline')).toBeTruthy()
+    fireEvent.click(button('Back to Pipeline'))
+    expect(button('Visibility breakdown')).toBeTruthy()
+  })
+
   it('finds records outside the saved list without changing it and restores personal choices', async()=>{
     await landOnBoard('estimator')
     const press=(name:string|RegExp)=>fireEvent.click(screen.getByRole('button',{name}))
