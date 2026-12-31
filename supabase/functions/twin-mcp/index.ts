@@ -1,3 +1,4 @@
+import { ownReservation, siblingsFinished } from '../_shared/sealedEstimate.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { PDFDocument } from 'https://esm.sh/pdf-lib@1.17.1'
@@ -1435,8 +1436,19 @@ async function canReadReference(admin: SupabaseClient, reference: string, shell:
       .or('twin_user_id.eq.' + owner + ',reference_bid_id.eq.' + reference).limit(1),
     admin.from('twin_shadow_runs').select('id').eq('shadow_bid_id', shell).neq('status', 'scored').limit(1),
   ])
-  return !source.error && !!source.data && !active.error && active.data?.length === 0 &&
-    !liveShell.error && liveShell.data?.length === 0
+  if (source.error || !source.data || active.error || active.data?.length !== 0 ||
+      liveShell.error || liveShell.data?.length !== 0) return false
+  const copies = await admin.from('bids').select('id, bid_number', { count: 'exact' })
+    .eq('twin_source_bid_id', reference).neq('id', shell)
+    .or('created_by.eq.' + owner + ',estimator_id.eq.' + owner).limit(100)
+  if (copies.error || !copies.data || copies.count !== copies.data.length) return false
+  if (!copies.data.length) return true
+  const [shadows, scores] = await Promise.all([
+    admin.from('twin_shadow_runs').select('shadow_bid_id, status').in('shadow_bid_id', copies.data.map(c => c.id)),
+    admin.from('twin_run_scores').select('twin_bid_number').in('twin_bid_number', copies.data.map(c => String(c.bid_number))),
+  ])
+  return !shadows.error && !!shadows.data && !scores.error && !!scores.data &&
+    siblingsFinished(copies.data, shadows.data, scores.data)
 }
 
 async function callTool(req: Request, name: string, args: Record<string, unknown>) {
@@ -4117,7 +4129,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       const ref = String(args.reference_bid ?? '').trim()
       if (!ref) return textContent('Missing reference_bid', true)
       const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-      let rq = admin.from('bids').select('id, bid_number, project_name, address, customer_id, service_type_id, distance_from_office, plans_link, gc_builder_id, bid_due_date, bid_date_sent, robot_opt_out')
+      let rq = admin.from('bids').select('id, bid_number, project_name, address, customer_id, service_type_id, distance_from_office, plans_link, gc_builder_id, bid_due_date, bid_date_sent, robot_opt_out').is('twin_source_bid_id', null)
       rq = uuidRe.test(ref) ? rq.eq('id', ref) : rq.eq('bid_number', ref.replace(/^(bp|b)/i, ''))
       const { data: refBid, error: refErr } = await rq.maybeSingle()
       if (refErr) return textContent(`Reference lookup failed: ${refErr.message}`, true)
@@ -4132,7 +4144,10 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
         return textContent(`b${refBid.bid_number} is opted out of robot shadowing on its bid form — the estimator asked for no shadow. Pick another reference.`, true)
       }
       // v2.5753: the LIVE run only — a voided shell ended that shell, not the bid, so a fresh one may open.
-      const { data: existingRun } = await admin.from('twin_shadow_runs').select('id, shadow_bid_id, status').eq('reference_bid_id', refBid.id).neq('status', 'void').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      const { data: existingRun, error: reservationError } = await admin.from('twin_shadow_runs').select('id, shadow_bid_id, status, twin_user_id').eq('reference_bid_id', refBid.id).neq('status', 'void').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      if (reservationError || (existingRun && !ownReservation(existingRun, twin.twinUserId))) {
+        return textContent('This bid is unavailable for a new shadow.', true)
+      }
       if (existingRun) {
         const { data: sb } = await admin.from('bids').select('bid_number').eq('id', existingRun.shadow_bid_id).maybeSingle()
         return textContent(JSON.stringify({ ok: true, reused: true, shadow_bid: `b${sb?.bid_number}`, status: existingRun.status }, null, 2))
