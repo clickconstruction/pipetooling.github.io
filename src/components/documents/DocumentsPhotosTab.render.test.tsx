@@ -98,7 +98,7 @@ describe('DocumentsPhotosTab', () => {
     onAPhone()
     renderWithProviders(<DocumentsPhotosTab io={fakeIo()} />)
     await screen.findAllByTestId('documents-photos-row')
-    const chips = () => [...within(screen.getByRole('group', { name: 'Source' })).getAllByRole('button'), ...within(screen.getByRole('group', { name: 'Where' })).getAllByRole('button')]
+    const chips = () => [...within(screen.getByRole('group', { name: 'Source' })).getAllByRole('button'), ...within(screen.getByRole('group', { name: 'Where' })).getAllByRole('button'), ...within(screen.getByRole('group', { name: 'Time' })).getAllByRole('button')]
     expect(chips().length).toBeGreaterThan(3)
     for (const c of chips()) expect(c.style.minHeight, c.textContent ?? '').toBe('44px')
     cleanup()
@@ -117,7 +117,7 @@ describe('DocumentsPhotosTab', () => {
     renderWithProviders(<DocumentsPhotosTab io={fakeIo()} />)
     const rows = await screen.findAllByTestId('documents-photos-row')
     expect(rows).toHaveLength(3)
-    expect(io.asks[0]).toEqual({ source: 'all', where: 'everywhere', typed: '', limit: 100 })
+    expect(io.asks[0]).toEqual({ source: 'all', where: 'everywhere', typed: '', limit: 100, noTime: false })
     expect(screen.getByText('Today · Sun, Nov 1')).toBeTruthy()
     expect(screen.getByText('Yesterday · Sat, Oct 31')).toBeTruthy()
     expect(rows[0]!.textContent).toContain('Rough In')
@@ -147,9 +147,9 @@ describe('DocumentsPhotosTab', () => {
     await screen.findByTestId('documents-photos-empty')
     expect(screen.getByText('Nothing uploaded yet.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Tally boxes' }))
-    await waitFor(() => expect(lastAsk()).toEqual({ source: 'box', where: 'everywhere', typed: '', limit: 100 }))
+    await waitFor(() => expect(lastAsk()).toEqual({ source: 'box', where: 'everywhere', typed: '', limit: 100, noTime: false }))
     fireEvent.click(screen.getByRole('button', { name: 'In Drive' }))
-    await waitFor(() => expect(lastAsk()).toEqual({ source: 'box', where: 'drive', typed: '', limit: 100 }))
+    await waitFor(() => expect(lastAsk()).toEqual({ source: 'box', where: 'drive', typed: '', limit: 100, noTime: false }))
     expect(screen.getByText('No photo matches.')).toBeTruthy()
 
     vi.useFakeTimers()
@@ -163,7 +163,57 @@ describe('DocumentsPhotosTab', () => {
       vi.advanceTimersByTime(300)
     })
     vi.useRealTimers()
-    await waitFor(() => expect(lastAsk()).toEqual({ source: 'box', where: 'drive', typed: 'Oak', limit: 100 }))
+    await waitFor(() => expect(lastAsk()).toEqual({ source: 'box', where: 'drive', typed: 'Oak', limit: 100, noTime: false }))
+  })
+
+  it('keeps the time filter through paging and search, then clears all filters and resets the limit', async () => {
+    const fake = fakeIo()
+    fake.list = async (query) => {
+      io.asks.push(query)
+      return { rows: [row()], more: query.limit === 100 }
+    }
+    renderWithProviders(<DocumentsPhotosTab io={fake} />)
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    await screen.findByText('Show more')
+    click('Show more')
+    await waitFor(() => expect(lastAsk()).toMatchObject({ limit: 200 }))
+    click('No time of its own')
+    expect(lastAsk()).toEqual({ source: 'all', where: 'everywhere', noTime: true, typed: '', limit: 100 })
+    click('Reports')
+    click('In Drive')
+    fireEvent.change(screen.getByLabelText('Find a photo'), { target: { value: 'Oak' } })
+    const filters = { source: 'report', where: 'drive', typed: 'Oak', noTime: true }
+    await waitFor(() => expect(fake.waiting).toHaveBeenCalledWith(filters))
+    click('Show more')
+    await waitFor(() => expect(lastAsk()).toEqual({ ...filters, limit: 200 }))
+    click('Clear filters')
+    await screen.findByText('Show more')
+    expect(lastAsk()).toEqual(io.asks[0])
+    expect((screen.getByLabelText('Find a photo') as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('button', { name: 'No time of its own', pressed: false })).toBeTruthy()
+  })
+
+  it('hides an old list and count during a slow time read, on a missing column, and recovers on clear', async () => {
+    let refuse!: (reason: Error) => void
+    const fake = fakeIo()
+    fake.list = async (query) => {
+      if (query.noTime) return new Promise<never>((_, reject) => { refuse = reject })
+      return { rows: [row({ source: 'box', caption: 'Box only' })], more: false }
+    }
+    fake.waiting = async () => 8
+    renderWithProviders(<DocumentsPhotosTab io={fake} />)
+    await screen.findByText('Not in Drive yet · 8')
+    expect(screen.getByText('Box only')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'No time of its own' }))
+    expect(screen.getByText('Loading…')).toBeTruthy()
+    expect(screen.queryByTestId('documents-photos-row')).toBeNull()
+    expect(screen.queryByText('Not in Drive yet · 8')).toBeNull()
+    await act(async () => refuse(new Error('column uploaded_photos.taken_at_from does not exist')))
+    expect(screen.queryByTestId('documents-photos-row')).toBeNull()
+    expect(screen.queryByText('Loading…')).toBeNull()
+    expect(screen.queryByText('No photo matches.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await screen.findByText('Box only')
   })
 
   it('says why a read was refused, and offers Retry on a lost signal, reading again', async () => {

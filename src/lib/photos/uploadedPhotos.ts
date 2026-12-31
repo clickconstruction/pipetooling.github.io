@@ -111,6 +111,7 @@ export type UploadedPhotosQuery = {
   where: WherePick
   typed: string
   limit: number
+  noTime?: boolean
 }
 
 /** The search as PostgREST's `or`, or null for fewer than two characters: the caption, the person, the job, the customer, the stage. */
@@ -122,8 +123,8 @@ export function photoSearchFilter(typed: string): string | null {
 }
 
 /** Whether a filter narrows the list, for the empty state's words. */
-export function photosNarrowed(q: Pick<UploadedPhotosQuery, 'source' | 'where' | 'typed'>): boolean {
-  return q.source !== 'all' || q.where !== 'everywhere' || q.typed.trim().length >= 2
+export function photosNarrowed(q: Pick<UploadedPhotosQuery, 'source' | 'where' | 'typed' | 'noTime'>): boolean {
+  return q.noTime === true || q.source !== 'all' || q.where !== 'everywhere' || q.typed.trim().length >= 2
 }
 
 /** The source chip's words on a row. */

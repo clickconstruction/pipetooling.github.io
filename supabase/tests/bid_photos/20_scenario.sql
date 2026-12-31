@@ -227,6 +227,16 @@ INSERT INTO public.messages (id, contact_id, channel, direction, jobs_ledger_id,
 INSERT INTO public.message_attachments (message_id, sort_order, kind, name, mime, size_bytes, bucket_path) VALUES
   ('00000000-0000-0000-0000-00000306e002', 0, 'file', 'IMG_0043.jpg', 'image/jpeg', 1000, 'in/00000000-0000-0000-0000-00000306e002/0-IMG_0043.jpg'),
   ('00000000-0000-0000-0000-00000306e003', 0, 'file', 'IMG_0044.jpg', 'image/jpeg', 1000, 'in/00000000-0000-0000-0000-00000306e003/0-IMG_0044.jpg');
+-- The same job has one of each known time source and one legacy photo in both places.
+INSERT INTO public.report_templates (id, name) VALUES ('00000000-0000-0000-0000-00000496f001', 'Photo time bed');
+INSERT INTO public.reports (id, job_ledger_id, template_id, created_by_user_id) VALUES
+  ('00000000-0000-0000-0000-00000496f002', '00000000-0000-0000-0000-00000306d201', '00000000-0000-0000-0000-00000496f001', '00000000-0000-0000-0000-00000306a001');
+INSERT INTO public.job_photo_notes (job_id, by_user_id, by_name, added_at, taken_at_from)
+  SELECT '00000000-0000-0000-0000-00000306d201', '00000000-0000-0000-0000-00000306a001', 'Dee Dev', now(), origin
+  FROM (VALUES ('file'), ('upload'), (NULL)) AS times(origin);
+INSERT INTO public.report_photos (job_id, report_id, by_user_id, by_name, taken_at_from)
+  SELECT '00000000-0000-0000-0000-00000306d201', '00000000-0000-0000-0000-00000496f002', '00000000-0000-0000-0000-00000306a001', 'Dee Dev', origin
+  FROM (VALUES ('file'), ('upload'), (NULL)) AS times(origin);
 -- How the view reaches a text's job, read off the plan with the walks priced out: by the job's key, or by a walk of
 -- every job. A COALESCE in the join cannot be an index condition under jobs_ledger's row policies, and the list timed
 -- out on it. The settings are put back before the function returns.
@@ -259,12 +269,22 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA bp TO authenticated;
 
 SELECT bp.same('the view still reads as its caller', (SELECT reloptions::text FROM pg_class WHERE oid = 'public.uploaded_photos'::regclass), '{security_invoker=true}');
 SELECT bp.same('nobody signed out reads it, and a signed-in account may ask', has_table_privilege('anon', 'public.uploaded_photos', 'SELECT')::text || ' ' || has_table_privilege('authenticated', 'public.uploaded_photos', 'SELECT')::text, 'false true');
-SELECT bp.same('its columns are the thirty it had', (SELECT count(*)::text FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'uploaded_photos'), '30');
+SELECT bp.same('the thirty columns plus the time source, last', (
+  SELECT count(*)::text || ' ' || max(column_name::text) FILTER (WHERE ordinal_position = 31)
+  FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'uploaded_photos'
+), '31 taken_at_from');
 
 SET ROLE authenticated;
 
 -- Ann, the office: A's three standing photos as the bid's, and the text's picture once, on its line.
 SELECT bp.sign_in('00000000-0000-0000-0000-00000306a002');
+SELECT bp.same('the office sees each job and report time source, including unknown', (
+  SELECT string_agg(source || ':' || coalesce(taken_at_from, 'unknown'), ',' ORDER BY source, taken_at_from)
+  FROM public.uploaded_photos WHERE source IN ('job', 'report')
+), 'job:file,job:upload,job:unknown,report:file,report:upload,report:unknown');
+SELECT bp.same('no other source supplies a time source', (
+  SELECT count(*)::text FROM public.uploaded_photos WHERE source NOT IN ('job', 'report') AND taken_at_from IS NOT NULL
+), '0');
 SELECT bp.same('Ann reads A through the view', bp.seen('00000000-0000-0000-0000-00000306b001'), '3 bid · 1 message');
 SELECT bp.same('and B', bp.seen('00000000-0000-0000-0000-00000306b002'), '1 bid · 0 message');
 SELECT bp.same('the text''s picture is listed once for Ann, by its line', bp.listed_as('driveFile306text01'), 'message');
@@ -296,6 +316,9 @@ SELECT bp.same('the view hands Pat what the table does and no more', (SELECT cou
 SELECT bp.sign_in('00000000-0000-0000-0000-00000306a005');
 SELECT bp.same('Quinn reads no bid photo through the view', (SELECT count(*)::text FROM public.uploaded_photos WHERE source = 'bid'), '0');
 SELECT bp.sign_in('00000000-0000-0000-0000-00000306a006');
+SELECT bp.same('the time filter cannot reveal another job to Sam', (
+  SELECT count(*)::text FROM public.uploaded_photos WHERE source IN ('job', 'report') AND taken_at_from = 'upload'
+), '0');
 SELECT bp.same('Sam reads no bid photo through the view', (SELECT count(*)::text FROM public.uploaded_photos WHERE source = 'bid'), '0');
 SELECT bp.sign_in('00000000-0000-0000-0000-00000306a007');
 SELECT bp.same('Sue reads no bid photo through the view', (SELECT count(*)::text FROM public.uploaded_photos WHERE source = 'bid'), '0');

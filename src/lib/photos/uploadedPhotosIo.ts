@@ -11,6 +11,7 @@ import { supabase } from '../supabase'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { jobPhotoThumb, jobPhotoFull } from './jobPhotosIo'
 import { bidPhotoFull, bidPhotoThumb } from '../bids/bidPhotoBytesIo'
+import { PHOTO_PROOF_SOURCES, PHOTO_TIME_FROM_COLUMN } from './photoFacts'
 import { PHOTOS_PAGE, UPLOADED_PHOTOS_SELECT, photoSearchFilter, thumbSource, type UploadedPhotoRow, type UploadedPhotosQuery } from './uploadedPhotos'
 
 const db = supabase as unknown as SupabaseClient
@@ -18,8 +19,11 @@ const db = supabase as unknown as SupabaseClient
 /** Whether a read is a refusal to answer the list (the view missing, no sign-in), with its words, or null. */
 export type UploadedPhotosRead = { rows: UploadedPhotoRow[]; more: boolean }
 
-function applyFilters<T extends { eq: (c: string, v: string) => T; is: (c: string, v: null) => T; not: (c: string, op: string, v: null) => T; or: (f: string) => T }>(q: T, query: UploadedPhotosQuery): T {
-  let out = q
+type Filters = Omit<UploadedPhotosQuery, 'limit'>
+
+function applyFilters<T extends { in: (c: string, v: readonly string[]) => T; eq: (c: string, v: string) => T; is: (c: string, v: null) => T; not: (c: string, op: string, v: null) => T; or: (f: string) => T }>(q: T, query: Filters): T {
+  // Keep the regular projection usable before the view gains its last column.
+  let out = query.noTime ? q.in('source', PHOTO_PROOF_SOURCES).eq(PHOTO_TIME_FROM_COLUMN, 'upload') : q
   if (query.source !== 'all') out = out.eq('source', query.source)
   if (query.where === 'drive') out = out.not('drive_file_id', 'is', null)
   if (query.where === 'waiting') out = out.is('drive_file_id', null)
@@ -33,15 +37,17 @@ export async function loadUploadedPhotos(query: UploadedPhotosQuery): Promise<Up
   const limit = Math.max(1, query.limit || PHOTOS_PAGE)
   const base = db.from('uploaded_photos').select(UPLOADED_PHOTOS_SELECT)
   const { data, error } = await applyFilters(base, query).order('taken_at', { ascending: false }).order('id', { ascending: false }).limit(limit)
+  if (query.noTime && error?.code === '42703') throw new Error('The time filter is not available yet. Clear filters to see all photos.')
   if (error) throw new Error(formatErrorMessage(error, 'The photos did not read.'))
   const rows = (data ?? []) as UploadedPhotoRow[]
   return { rows, more: rows.length >= limit }
 }
 
 /** How many photos are not in Drive, for the chip; null when the count cannot be read. */
-export async function countPhotosWaiting(): Promise<number | null> {
+export async function countPhotosWaiting(query: Filters): Promise<number | null> {
   try {
-    const { count, error } = await db.from('uploaded_photos').select('id', { count: 'exact', head: true }).is('drive_file_id', null)
+    const base = db.from('uploaded_photos').select('id', { count: 'exact', head: true })
+    const { count, error } = await applyFilters(base, { ...query, where: 'waiting' })
     if (error) return null
     return count ?? 0
   } catch {
@@ -71,7 +77,7 @@ export async function uploadedPhotoFull(row: UploadedPhotoRow): Promise<string |
 
 export interface UploadedPhotosIo {
   list: (query: UploadedPhotosQuery) => Promise<UploadedPhotosRead>
-  waiting: () => Promise<number | null>
+  waiting: (query: Filters) => Promise<number | null>
   thumb: (row: UploadedPhotoRow) => Promise<string | null>
   full: (row: UploadedPhotoRow) => Promise<string | null>
 }
