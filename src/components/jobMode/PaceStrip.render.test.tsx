@@ -69,6 +69,21 @@ describe('PaceStrip', () => {
     expect(screen.getByTestId('pace-stage-words').textContent).toContain('40%')
   })
 
+  it('gives money ahead the wider side of the actual mark, including a shorter target', () => {
+    const warning = superintendentLine({
+      pctDone: 71, hoursUsed: 92, hoursBudget: 100, budgetSource: 'bid',
+      money: { spentUsd: 95, budgetUsd: 100 }, plannedFinishYmd: null,
+      checklist: { answered: 0, asked: 0 }, certifiedPct: null,
+    })
+    const { rerender } = render(<PaceStrip line={warning} hoursBudget={100} />)
+    const label = screen.getByText('money ahead')
+    expect(label.style.right).toBe('calc(29% + 8px)')
+    expect(label.style.left).toBe('')
+    rerender(<PaceStrip line={warning} hoursBudget={100} targetHours={50} />)
+    expect(label.style.left).toBe('calc(35.5% + 8px)')
+    expect(label.style.right).toBe('')
+  })
+
   it('sets the work done on the plan: the budget, the expected hours, or the edge of a track run past it', () => {
     const at = () => screen.getByTestId('pace-done').style.left
     const { unmount } = render(<PaceStrip line={line} hoursBudget={200} days={days} />)
