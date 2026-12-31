@@ -1301,6 +1301,7 @@ uuid3           | Supply House C    | 0
 - **Access**: Same route guards as other office pages — see [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) and nav in [`Layout.tsx`](../src/components/Layout.tsx) (Documents nav link for estimator, primary, dev, master, assistant; superintendents may open **`/documents`** via URL if allowed by **`SUPERINTENDENT_PATHS`**).
 
 ### Robot Review before Counts
+The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tooling tab and ask Astra for a second look.
 
 [Robot Review](BIDS_SYSTEM.md#robot-review) shows the decision, cited drawings and optional marked close-ups in the per-bid review.
 Its picker alone adds the Bid Board stages, visible open questions and an [estimator recap](migrations/20261230224855_robot_review_recap.md).

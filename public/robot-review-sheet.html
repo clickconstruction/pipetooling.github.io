@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Count Tooling · Robot Review</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: #18181b;
+      color: white;
+      font: 15px system-ui;
+    }
+    header {
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+    button {
+      border: 1px solid currentColor;
+      border-radius: 0.45rem;
+      color: #ff9898;
+      background: transparent;
+      padding: 0.45rem 0.8rem;
+      font: inherit;
+      cursor: pointer;
+    }
+    iframe {
+      border: 0;
+      width: 100%;
+      flex: 1;
+    }
+    #status {
+      color: #ddd;
+    }
+  </style>
+  <header>
+    <strong id="label">Count Tooling</strong>
+    <button hidden type="button"></button>
+    <span role="status" id="status">Opening the drawing…</span>
+  </header>
+  <script type="module">
+    // This short-lived tab owns only the checked page. Reload requires a new handoff.
+    const status = document.querySelector('#status')
+    const label = document.querySelector('#label')
+    const toggle = document.querySelector('button')
+    const origin = 'https://counttooling.com'
+    const failed = () => {
+      status.textContent = 'Return to Robot Review and open the drawing again.'
+    }
+    let timer = setTimeout(failed, 35000)
+    let channel
+    if (!window.opener) failed()
+    else {
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = ({ data }) => {
+        port1.close()
+        if (!data?.sheet || !(data.full instanceof ArrayBuffer)) return failed()
+        let focused = !!data.detail
+        document.title = data.sheet + ' · Count Tooling'
+        function show() {
+          clearTimeout(timer)
+          channel?.close()
+          document.querySelector('iframe')?.remove()
+          label.textContent =
+            data.sheet +
+            ' · View only · ' +
+            (focused ? 'Selected area' : 'Full sheet')
+          toggle.hidden = !data.detail
+          toggle.textContent = focused
+            ? 'Show full sheet'
+            : 'Back to selected area'
+          status.textContent = 'Opening in Count Tooling…'
+          const frame = document.createElement('iframe')
+          frame.title = document.title
+          frame.sandbox = 'allow-scripts allow-same-origin'
+          frame.referrerPolicy = 'no-referrer'
+          timer = setTimeout(() => {
+            channel?.close()
+            failed()
+          }, 35000)
+          frame.addEventListener(
+            'load',
+            () => {
+              if (!frame.isConnected) return
+              const { port1, port2 } = new MessageChannel()
+              channel = port1
+              let sent = false
+              port1.onmessage = ({ data: message }) => {
+                if (channel !== port1) return
+                if (message === 'ready' && !sent) {
+                  sent = true
+                  const pdf = (focused ? data.detail : data.full).slice(0)
+                  port1.postMessage({ sheet: data.sheet, pdf }, [pdf])
+                } else {
+                  port1.close()
+                  clearTimeout(timer)
+                  if (sent && message === 'opened') status.textContent = ''
+                  else failed()
+                }
+              }
+              frame.contentWindow.postMessage(
+                'clicktooling:review-sheet:1',
+                origin,
+                [port2],
+              )
+            },
+            { once: true },
+          )
+          frame.src = origin + '/app/?reviewSheet=1'
+          document.body.append(frame)
+        }
+        toggle.onclick = () => {
+          focused = !focused
+          show()
+        }
+        show()
+      }
+      window.opener.postMessage('review:sheet-tab', location.origin, [port2])
+      window.opener = null
+    }
+  </script>
+</html>

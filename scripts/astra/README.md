@@ -68,3 +68,7 @@ Never test a deployment with a live claim.
 ## Question locations
 
 Both passes request [drawing regions](../../docs/migrations/20261231032832_robot_question_focus.md) from the same attached page images during the regular turn. The estimator sees suggested marks only on verified sheets in Robot Review. Missing locations leave the question usable. The viewer generates close-ups locally and stores no extra plan images. Install the reviewed file atomically at the existing LaunchAgent path after migration. Leave the key, settings, schedule and running process untouched.
+
+## Clarifying a waiting question
+
+After queued work, a checker advertising clarification support can claim a [private second look](../../docs/migrations/20261231042929_robot_review_clarification.md). It checks the same file digest and starts an isolated model session with the drawings, the shared question and the reader’s recent exchange. The existing estimate session never receives those messages. Only a human answer resumes it.

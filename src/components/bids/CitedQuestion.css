@@ -74,3 +74,70 @@ dialog.rq-count::backdrop {
   overflow: auto;
   white-space: pre-wrap;
 }
+.rq-count .rq-launch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.55rem;
+  margin-top: 0.65rem;
+}
+dialog.rq-count .rq-launch .rq-switch:first-child {
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg-red-tint);
+  border-color: currentColor;
+}
+.rq-count .rq-clarify {
+  white-space: normal;
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.rq-clarify small,
+.rq-clarify label,
+.rq-reply strong {
+  display: block;
+}
+.rq-clarify small {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  margin: 0.25rem 0 0.55rem;
+}
+.rq-clarify label {
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+.rq-clarify textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.3rem;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  resize: vertical;
+}
+dialog.rq-count .rq-clarify .rq-switch:disabled {
+  cursor: default;
+  color: var(--text-muted);
+}
+.rq-clarify summary {
+  cursor: pointer;
+}
+.rq-reply {
+  border-left: 3px solid var(--text-red-600);
+  padding-left: 0.7rem;
+  margin-block: 0.8rem;
+  white-space: pre-wrap;
+}
+.rq-reply strong {
+  margin-top: 0.45rem;
+}
+@media (max-width: 760px) {
+  dialog.rq-count .rq-split .rq-words {
+    max-height: none;
+  }
+}
