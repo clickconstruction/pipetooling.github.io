@@ -1,3 +1,9 @@
+/* Fixed action colors keep the same foreground contrast in both themes. */
+.job-resolution-step,
+dialog.job-resolution {
+  --resolution-solid-red: #b91c1c;
+  --resolution-on-solid: white;
+}
 .job-resolution-step {
   margin-left: 12px;
   color: var(--text-red-700);
@@ -9,18 +15,18 @@
   background: var(--bg-red-100);
 }
 .job-resolution-step[aria-pressed='true'] {
-  background: var(--text-red-700);
-  color: var(--surface);
+  background: var(--resolution-solid-red);
+  color: var(--resolution-on-solid);
 }
 .job-resolution-step svg {
-  background: var(--text-red-700);
-  color: var(--surface);
+  background: var(--resolution-solid-red);
+  color: var(--resolution-on-solid);
   border-radius: 50%;
   padding: 2px;
 }
 .job-resolution-step[aria-pressed='true'] svg {
-  background: var(--surface);
-  color: var(--text-red-700);
+  background: var(--resolution-on-solid);
+  color: var(--resolution-solid-red);
 }
 .job-resolution-active {
   display: flex;
@@ -43,7 +49,8 @@
 
 dialog.job-resolution {
   & {
-    --resolution-red: var(--text-red-700);
+    --resolution-solid-blue: #1d4ed8;
+    --resolution-solid-amber: #fcd34d;
     background: var(--surface);
     padding: 0;
     width: min(500px, calc(100vw - 28px));
@@ -188,9 +195,9 @@ dialog.job-resolution {
     color: var(--text-base);
   }
   .main-action {
-    background: var(--text-blue-700);
-    color: var(--surface);
-    border-color: var(--text-blue-700);
+    background: var(--resolution-solid-blue);
+    color: var(--resolution-on-solid);
+    border-color: var(--resolution-solid-blue);
   }
   .x {
     color: var(--text-muted);
@@ -577,6 +584,8 @@ dialog.job-resolution {
     align-items: flex-start;
   }
   .commit-controls .commit {
+    /* Swap foreground and fill together when the user chooses a route. */
+    transition: none;
     flex: 1;
   }
   .commit:disabled {
@@ -586,20 +595,20 @@ dialog.job-resolution {
     cursor: not-allowed;
   }
   .commit.dispute {
-    background: var(--resolution-red);
-    color: var(--surface);
-    border-color: var(--resolution-red);
+    background: var(--resolution-solid-red);
+    color: var(--resolution-on-solid);
+    border-color: var(--resolution-solid-red);
   }
   .commit.dispute:hover {
-    background: var(--resolution-red);
+    background: var(--resolution-solid-red);
   }
   .commit.lien {
-    background: var(--border-amber);
+    background: var(--resolution-solid-amber);
     color: var(--text-on-amber-solid);
-    border-color: var(--border-amber);
+    border-color: var(--resolution-solid-amber);
   }
   .commit.lien:hover {
-    background: var(--border-amber);
+    background: var(--resolution-solid-amber);
   }
   @media (forced-colors: active) {
     .process input {
