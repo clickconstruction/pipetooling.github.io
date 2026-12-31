@@ -36,11 +36,11 @@ UPDATE public.bids SET robot_way='blind', robot_requested_at=now()-interval '1 h
 SELECT set_config('request.jwt.claim.sub','',true);
 SET LOCAL ROLE service_role;
 DO $$
-DECLARE t jsonb:=astra_round(k(5),'{"op":"claim"}');
+DECLARE t jsonb:=astra_round(k(5),'{"op":"claim","result":{"seal":1}}');
 BEGIN
  ASSERT t->>'state'='claimed';
  ASSERT astra_round(k(5),t||jsonb_build_object('op','finish','thread',k(39),'digest',repeat('c',64),
-   'result','{"kind":"question","question":"Include alternate?"}'::jsonb))->>'state'='saved';
+   'result','{"seal":1,"kind":"question","question":"Include alternate?"}'::jsonb))->>'state'='saved';
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub',k(1)::text,true);
@@ -55,17 +55,17 @@ END $$;
 RESET ROLE;
 UPDATE public.bids SET robot_requested_at=now() WHERE id=k(11);
 DO $$
-DECLARE t jsonb:=astra_round(k(5),'{"op":"claim"}');
+DECLARE t jsonb:=astra_round(k(5),'{"op":"claim","result":{"seal":1}}');
 BEGIN
  ASSERT t->>'state'='claimed';
  ASSERT astra_round(k(5),t||'{"op":"fail","reason":"plans"}')->>'state'='saved';
- ASSERT astra_round(k(5),'{"op":"claim"}')->>'state'='idle';
+ ASSERT astra_round(k(5),'{"op":"claim","result":{"seal":1}}')->>'state'='idle';
  UPDATE astra_runs SET updated_at=now()-interval '11 minutes' WHERE bid_id=k(11);
- t:=astra_round(k(5),'{"op":"claim"}');
+ t:=astra_round(k(5),'{"op":"claim","result":{"seal":1}}');
  ASSERT t->>'state'='claimed' AND (SELECT count(*)=2 FROM astra_runs WHERE bid_id=k(11));
  ASSERT astra_round(k(5),t||'{"op":"fail","reason":"plans"}')->>'state'='saved';
  UPDATE astra_runs SET updated_at=now()-interval '11 minutes' WHERE bid_id=k(11);
- ASSERT astra_round(k(5),'{"op":"claim"}')->>'state'='idle';
+ ASSERT astra_round(k(5),'{"op":"claim","result":{"seal":1}}')->>'state'='idle';
 END $$;
 ROLLBACK TO automatic;
 RESET ROLE;
@@ -84,7 +84,7 @@ INSERT INTO price_book_entries(version_id,fixture_type_id,total_price)
  AND NOT EXISTS(SELECT FROM price_book_entries e WHERE e.version_id=v.id AND e.fixture_type_id=f.id);
 DO $$
 DECLARE
-  claim jsonb:='{"op":"claim","step":"takeoff"}';
+  claim jsonb:='{"op":"claim","result":{"seal":1},"step":"takeoff"}';
   t jsonb; a jsonb; p jsonb; row_id uuid; lav text; amt numeric; tr numeric; entry_id uuid;
 BEGIN
   SELECT f.name,e.total_price,e.id INTO lav,amt,entry_id FROM public.price_book_versions v
@@ -100,18 +100,19 @@ BEGIN
   UPDATE public.bids SET distance_from_office='12.5',robot_way='blind',robot_requested_at=now() WHERE id=k(10);
   UPDATE public.bids SET robot_opt_out=true WHERE id=k(11);
   ASSERT set_astra_pickup(true,(astra_fleet()#>>'{pickup,version}')::uuid);
+  ASSERT astra_round(k(5),'{"op":"claim"}')->>'state'='stopped';
   t:=astra_round(k(5),claim);
   ASSERT t->>'state'='claimed' AND t->>'full'='true';
   row_id:=(t->>'run')::uuid;
   p:=t||jsonb_build_object('op','finish','step','takeoff','thread',k(37),'digest',repeat('a',64),
-    'result','{"kind":"draft","lines":[{"name":"Lav","count":2,"source":"P1","page":1}]}'::jsonb);
+    'result','{"seal":1,"kind":"draft","lines":[{"name":"Lav","count":2,"source":"P1","page":1}]}'::jsonb);
   ASSERT astra_round(k(5),p)->>'state'='saved';
   ASSERT astra_round(k(5),p)->>'state'='saved';
   t:=astra_round(k(5),claim);
   ASSERT t->>'run'=row_id::text AND t#>>'{counts,lines,0,count}'='2';
   ASSERT astra_round(k(5),t||'{"op":"inputs"}')#>>'{names,miles}' IS NOT NULL;
   ASSERT astra_round(k(5),t||'{"op":"pulse","step":"takeoff"}')->>'state'='active';
-  p:=t||jsonb_build_object('op','finish','result','{"kind":"question","question":"Include tie-in?"}'::jsonb);
+  p:=t||jsonb_build_object('op','finish','thread',k(38),'result','{"seal":1,"kind":"question","question":"Include tie-in?"}'::jsonb);
   ASSERT astra_round(k(5),p)->>'state'='saved';
   PERFORM set_config('request.jwt.claim.sub',k(1)::text,true);
   ASSERT astra_bid(k(10))->'result' IS NULL;
@@ -119,15 +120,20 @@ BEGIN
   ASSERT a#>>'{result,question}'='Include tie-in?' AND a#>'{result,counts}' IS NULL;
   ASSERT astra_bid(k(10),'answer',(a->>'event')::uuid,'Include it')->>'state'='queued';
   t:=astra_round(k(5),claim);
-  ASSERT t#>>'{counts,lines,0,count}'='2' AND t#>>'{history,0,answer}'='Include it';
+  ASSERT t#>>'{counts,lines,0,count}'='2' AND NOT (t ?| ARRAY['history','thread']);
+  ASSERT t::text !~ 'Include it|rate|amount|book';
+  ASSERT astra_bid(k(10))#>>'{decisions,0,answer}'='Include it' OR
+    (SELECT history#>>'{0,answer}' FROM public.astra_runs WHERE id=row_id)='Include it';
   ASSERT astra_round(k(5),t||'{"op":"pulse","step":"pricing"}')->>'state'='active';
-  p:=t||jsonb_build_object('op','finish','result',jsonb_build_object('kind','estimate','pages',1,
+  p:=t||jsonb_build_object('op','finish','thread',k(36),'result',jsonb_build_object('seal',1,'kind','estimate','pages',1,
     'scales','1:0,0,50,0,10','sheets',jsonb_build_array('P1 checked'),'basis','On site','crew',2,'scheduledDays',0,'miles',12.5,
     'items',jsonb_build_array(
      jsonb_build_object('ref',1,'section','fixture','page',1,'item','Lav','entry',lav,'qty',2,
        'source','P1','method','counted','match','proxy','hours',14,'rate',1,'plot','1:1,2 3,4'),
      jsonb_build_object('ref',0,'section','fitting','page',1,'item','Tie-in','entry',lav,'qty',1,
        'source','P1','method','counted','match','proxy','hours',3)),'total',1));
+  ASSERT astra_round(k(5),p#-'{result,seal}')->>'state'='invalid';
+  ASSERT astra_round(k(5),p||jsonb_build_object('thread',k(38)))->>'state'='invalid';
   ASSERT astra_round(k(5),jsonb_set(p,'{result,items,0,qty}','3'))->>'state'='invalid';
   ASSERT astra_round(k(5),jsonb_set(p,'{result,items,0,entry}','"missing"'))->>'state'='invalid';
   ASSERT astra_round(k(5),p#-'{result,items,0}')->>'state'='invalid';
@@ -136,6 +142,7 @@ BEGIN
   ASSERT astra_round(k(5),p)->>'state'='saved';
   ASSERT astra_round(k(5),p)->>'state'='saved';
   a:=astra_bid(k(10));
+  ASSERT a#>>'{result,estimate,inputSeal}'='1';
   ASSERT a->>'state'='review' AND (a#>>'{result,estimate,total}')::numeric=amt*3+round(tr*25,2);
   ASSERT a#>>'{result,estimate,days}'='2';
   ASSERT a#>>'{result,estimate,scales}'='1:0,0,50,0,10';
@@ -168,14 +175,14 @@ DECLARE t jsonb; first_id uuid;
 BEGIN
   UPDATE public.bids SET robot_way='blind',robot_requested_at=now() WHERE id=k(10);
   ASSERT set_astra_pickup(true,(astra_fleet()#>>'{pickup,version}')::uuid);
-  t:=astra_round(k(5),'{"op":"claim"}');
+  t:=astra_round(k(5),'{"op":"claim","result":{"seal":1}}');
   first_id:=(t->>'run')::uuid;
   ASSERT astra_round(k(5),t||jsonb_build_object('op','finish','thread',k(37),'digest',repeat('a',64),
-    'result','{"kind":"draft","lines":[{"name":"Lav","count":2,"source":"P1","page":1}]}'::jsonb))->>'state'='saved';
+    'result','{"seal":1,"kind":"draft","lines":[{"name":"Lav","count":2,"source":"P1","page":1}]}'::jsonb))->>'state'='saved';
   ASSERT set_astra_pickup(false,(astra_fleet()#>>'{pickup,version}')::uuid);
-  ASSERT astra_round(k(5),'{"op":"claim","step":"takeoff"}')->>'state'='idle';
+  ASSERT astra_round(k(5),'{"op":"claim","result":{"seal":1},"step":"takeoff"}')->>'state'='idle';
   ASSERT set_astra_pickup(true,(astra_fleet()#>>'{pickup,version}')::uuid);
-  t:=astra_round(k(5),'{"op":"claim","step":"takeoff"}');
+  t:=astra_round(k(5),'{"op":"claim","result":{"seal":1},"step":"takeoff"}');
   ASSERT (t->>'run')::uuid=first_id AND t#>>'{counts,lines,0,count}'='2';
 END $$;
 ROLLBACK TO comparison;
@@ -202,11 +209,11 @@ SET LOCAL ROLE service_role;
 DO $$
 DECLARE x jsonb;
 BEGIN
- x:=astra_round(k(5),'{"op":"claim"}');
+ x:=astra_round(k(5),'{"op":"claim","result":{"seal":1}}');
  ASSERT x->>'state'='claimed';
  ASSERT astra_round(k(5),x||'{"op":"inputs"}')->>'state'='inputs';
  ASSERT astra_round(k(5),x||jsonb_build_object('op','finish','thread',k(30),'digest',repeat('a',64),
- 'result','{"kind":"question","question":"Include alternate?"}'::jsonb))->>'state'='saved';
+ 'result','{"seal":1,"kind":"question","question":"Include alternate?"}'::jsonb))->>'state'='saved';
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub',k(1)::text,true);
@@ -225,10 +232,10 @@ SET LOCAL ROLE service_role;
 DO $$
 DECLARE x jsonb;
 BEGIN
- x:=astra_round(k(5),'{"op":"claim"}');
- ASSERT x->>'thread'=k(30)::text AND x#>>'{history,0,answer}'='Base only';
- ASSERT astra_round(k(5),x||jsonb_build_object('op','finish','thread',k(30),'digest',repeat('a',64),
- 'result','{"kind":"draft","lines":[{"name":"Lav","count":2,"source":"P1","page":1}]}'::jsonb))->>'state'='saved';
+ x:=astra_round(k(5),'{"op":"claim","result":{"seal":1}}');
+ ASSERT x->>'seal'='1' AND x::text !~ 'Base only|Include alternate|thread|history';
+ ASSERT astra_round(k(5),x||jsonb_build_object('op','finish','thread',k(31),'digest',repeat('a',64),
+ 'result','{"seal":1,"kind":"draft","lines":[{"name":"Lav","count":2,"source":"P1","page":1}]}'::jsonb))->>'state'='saved';
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub',k(4)::text,true);
@@ -251,7 +258,7 @@ SELECT set_config('request.jwt.claim.sub','',true);
 SET LOCAL ROLE service_role;
 DO $$
 BEGIN
- ASSERT astra_round(k(5),'{"op":"claim"}')->>'state'='claimed';
+ ASSERT astra_round(k(5),'{"op":"claim","result":{"seal":1}}')->>'state'='claimed';
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub',k(4)::text,true);

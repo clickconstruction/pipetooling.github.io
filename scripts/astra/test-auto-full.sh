@@ -18,4 +18,5 @@ psql_as postgres -f - < supabase/migrations/20261214194404_astra_plan_recovery.s
 psql_as postgres -f - < supabase/migrations/20261214204145_astra_full_bid.sql
 psql_as postgres -f - < supabase/migrations/20261214204145_astra_full_bid.sql
 for pass in 1 2; do psql_as postgres -f - < supabase/migrations/20261231073233_independent_takeoff_marks.sql; done
+for pass in 1 2; do psql_as postgres -f - < supabase/migrations/20261231083735_sealed_estimator_inputs.sql; done
 psql_as postgres -f - < supabase/tests/astra/20_scenario.sql

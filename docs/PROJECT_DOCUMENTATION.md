@@ -1305,6 +1305,7 @@ uuid3           | Supply House C    | 0
 A suggested reply and confidence appear with the question. The RFI dialog lets the estimator explore the evidence, answer, count and pricing consequences and external wording separately. Quick RFI uses the existing bid queue on the estimating tabs. The comparison keeps the original robot quantities, manual entry and reviewed history.
 The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tooling tab and ask Astra for a second look.
 
+Sealed comparisons use separate estimate sessions and keep saved answers in human review.
 Fable estimates eligible plumbing bids independently at Extra High after Astra identifies the PDF.
 Robot Review opens separate CountTooling canvases for available marks after the source PDF matches the saved estimate.
 Ask Fable too starts the same work early.

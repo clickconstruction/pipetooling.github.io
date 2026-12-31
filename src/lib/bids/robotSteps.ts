@@ -43,7 +43,7 @@ export const ROBOT_STEPS_WORDS = {
   findingFixtures: 'Finding the fixtures.',
   noFixturesList: 'Done, with no fixtures list.',
   check: 'Check them to see them.',
-  goesOnFromCheck: 'It goes on from your check at its next round.',
+  goesOnFromCheck: 'It continues with its own counts. Your corrections stay in review.',
   goesOnNextRound: 'It goes on at its next round.',
   wentOnNote: 'The robot went on without your check. A check you finish now still teaches it.',
   onItNow: 'On it now.',
@@ -166,7 +166,7 @@ export function robotSteps(input: RobotStepsInput): RobotSteps {
         if (!row.fixtures_at) return ROBOT_STEPS_WORDS.noFixturesList
         if (part === 'waiting') return [fixturesWords(row, fmtTime), ROBOT_STEPS_WORDS.check, robotWaitEndWords(row, fmtTime, input.nowMs)].filter(Boolean).join(' ')
         if (row.went_on_kind === 'unchecked' && row.went_on_at) return `${fixturesWords(row, fmtTime)} Went on without your check at ${val('time', fmtTime(row.went_on_at))}.`
-        if (row.went_on_kind === 'checked' && row.went_on_at) return `${fixturesWords(row, fmtTime)} Went on from your check at ${val('time', fmtTime(row.went_on_at))}.`
+        if (row.went_on_kind === 'checked' && row.went_on_at) return `${fixturesWords(row, fmtTime)} Continued after your check at ${val('time', fmtTime(row.went_on_at))}.`
         if (stopped) return `${fixturesWords(row, fmtTime)} ${checkedAt && input.beside ? ROBOT_STEPS_WORDS.goesOnFromCheck : ROBOT_STEPS_WORDS.goesOnNextRound}`
         return checkedAt && input.beside ? `${fixturesWords(row, fmtTime)} Checked by you at ${val('time', fmtTime(checkedAt))}.` : fixturesWords(row, fmtTime)
       case 'takeoff':

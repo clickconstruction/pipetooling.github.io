@@ -92,3 +92,22 @@ it('keeps earlier results readable without inventing marks or starting another e
   expect(invoke).not.toHaveBeenCalled()
   v.unmount()
 })
+it.each([
+  [1, 1, true],
+  [1, undefined, false],
+  [undefined, 1, false],
+  [undefined, undefined, false],
+] as const)('requires both seal receipts, Astra %s and Fable %s', async (a, f, sealed) => {
+  const estimate = { items: [], total: 100, hours: 1, sheets: [], travel: 0, building: 100 }
+  rpc.mockResolvedValue({
+    data: {
+      state: 'done', assisted: true, astra: { ...estimate, inputSeal: a }, fable: { ...estimate, inputSeal: f },
+    },
+    error: null,
+  })
+  const v = renderWithProviders(<FableReview bid="paired" value={500} />)
+  await screen.findByText('Compare estimates')
+  expect(!!screen.queryByText(/Sealed independently/)).toBe(sealed)
+  expect(!!screen.queryByText(/Earlier assisted estimate/)).toBe(!a)
+  v.unmount()
+})

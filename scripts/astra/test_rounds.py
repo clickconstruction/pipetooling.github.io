@@ -147,7 +147,7 @@ class Runner(unittest.TestCase):
         self.root = Path(folder.name)
         self.thread = uid()
         self.ticket = dict(state="claimed", run=uid(), event=uid(), lease=uid(),
-                           thread=None, digest=None, history=[])
+                           seal=1, digest=None)
         self.ops = []
         self.launch = Mock(return_value=(self.thread, DRAFT))
         self.login = Mock(return_value=True)
@@ -173,8 +173,7 @@ class Runner(unittest.TestCase):
                                model=self.launch, raster=lambda *_: ["one.png"])
 
     def resume(self):
-        self.ticket.update(thread=self.thread, digest=hashlib.sha256(PDF).hexdigest(),
-                           history=[{"question": {"question": "Which?"}, "answer": "base"}])
+        self.ticket.update(digest=hashlib.sha256(PDF).hexdigest())
 
     def test_isolated_second_look(self):
         self.resume()
@@ -199,8 +198,8 @@ class Runner(unittest.TestCase):
             with self.assertRaises(rounds.Hold):
                 rounds.clarification_reply(bad)
 
-    def test_full_bid_uses_own_thread_and_book(self):
-        self.ticket.update(full=True,thread=self.thread,digest=hashlib.sha256(PDF).hexdigest(),counts=DRAFT)
+    def test_full_bid_uses_own_checkpoint_and_fresh_turn(self):
+        self.ticket.update(full=True,digest=hashlib.sha256(PDF).hexdigest(),counts=DRAFT)
         def bridge(op, **data):
             reply=self.edge(op,**data)
             if op == 'inputs':
@@ -212,7 +211,7 @@ class Runner(unittest.TestCase):
                          model=self.launch,raster=lambda *_:['one.png']),'saved')
         self.assertEqual(self.ops[-1][1]['result']['items'][0]['entry'],'Lav')
         self.assertEqual([d['step'] for op,d in self.ops if op=='pulse'],['reading','takeoff','pricing'])
-        self.assertEqual(self.launch.call_args.args[2],self.thread)
+        self.assertIsNone(self.launch.call_args.args[2])
         self.assertNotIn('rate',self.launch.call_args.args[4]['fixtures'][0])
 
     def test_reject_partial_bid(self):
@@ -252,17 +251,25 @@ class Runner(unittest.TestCase):
         self.launch.assert_called_once()
         self.assertNotIn("fail", [x[0] for x in self.ops])
 
-    def test_resume_exact_thread(self):
+    def test_continue_has_no_thread_or_review(self):
         self.resume()
+        self.ticket.update(fable={"total": "SECRET"}, reviews=["SECRET"], choice="SECRET")
         self.assertEqual(self.once(), "saved")
-        self.assertEqual(self.launch.call_args.args[2], self.thread)
-        self.assertEqual(self.launch.call_args.args[4]["decisions"][0]["answer"], "base")
+        self.assertIsNone(self.launch.call_args.args[2])
+        self.assertEqual(self.launch.call_args.args[4], dict(continuing=True, fixture_names=["Lav"]))
+        self.assertEqual(self.ops[-1][1]["result"]["seal"], 1)
+        self.assertNotIn("SECRET", str(self.launch.call_args))
 
-    def test_wrong_thread_and_invalid_page(self):
+    def test_old_claims_and_invalid_pages_fail_closed(self):
         self.resume()
-        for session, body in ((uid(), DRAFT), (self.thread, dict(DRAFT, lines=[dict(DRAFT["lines"][0], page=2)]))):
-            self.launch.return_value = (session, body)
+        for key, value in (("history", [{"answer":"other robot 123"}]), ("thread", self.thread), ("seal", None)):
+            self.ticket[key] = value
             self.assertEqual(self.once(), "held")
+            del self.ticket[key]
+        self.launch.assert_not_called()
+        self.ticket["seal"] = 1
+        self.launch.return_value = (uid(), dict(DRAFT, lines=[dict(DRAFT["lines"][0], page=2)]))
+        self.assertEqual(self.once(), "held")
         self.assertNotIn("finish", [x[0] for x in self.ops])
 
     def test_invalid_row_surfaces_only_field_and_index(self):
@@ -367,8 +374,7 @@ assert '--last' not in args
 assert args[args.index('-m')+1] == 'gpt-6.3-astra'
 assert args[-1] == '-'
 assert 'base-only' in sys.stdin.read() and 'base-only' not in args
-if 'resume' in args:
-    assert args[-2] == 'THREAD'
+assert 'resume' not in args and '--ephemeral' in args and 'project_doc_max_bytes=0' in args
 pathlib.Path(args[args.index('-o')+1]).write_text(json.dumps({'kind':'question','question':'Which option?'}))
 print(json.dumps({'type':'thread.started','thread_id':'THREAD'}))
 time.sleep(DELAY)
@@ -377,8 +383,10 @@ print(json.dumps({'type':'turn.completed'}))
         path.chmod(0o700)
         return str(path)
 
-    def test_subprocess_start_and_resume(self):
-        for thread in (None, self.thread):
+    def test_subprocess_cannot_resume(self):
+        with self.assertRaises(rounds.Hold):
+            rounds.invoke(self.stub(), self.root, self.thread, [], ["base-only"], lambda _: None)
+        for thread in (None,):
             session, body = rounds.invoke(self.stub(), self.root, thread, ["p.png"], ["base-only"], lambda _: None)
             self.assertEqual(session, self.thread)
             self.assertEqual(rounds.validate(body, 1)["kind"], "question")

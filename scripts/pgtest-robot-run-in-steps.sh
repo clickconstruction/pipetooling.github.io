@@ -40,6 +40,7 @@ psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql
 pgtest_migrate
 # A second run must change nothing: the columns, the four functions and their grants.
 psql_as postgres -f - < "$WRITES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+psql_as postgres -f - < supabase/migrations/20261231083735_sealed_estimator_inputs.sql
 out="$(psql_as postgres -f - < supabase/tests/robot_run_in_steps/20_scenario.sql 2>&1 || true)"
 if ! grep -q "robot_run_in_steps PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"

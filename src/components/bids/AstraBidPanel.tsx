@@ -29,14 +29,14 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, c
       {!(view.state === 'review' && !view.closed && result?.kind === 'draft') &&
         <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>}
       {view.closed && result?.kind==='question' && <p>{result.question}</p>}
-      {steps?<><div>{steps.question}</div><AnswerAdvice advice={steps.advice} control={control}/><AnswerField label="Your answer for Astra" control={control}/></>:!view.closed && result?.kind === 'question' ? (
+      {steps?<><div>{steps.question}</div><AnswerAdvice advice={steps.advice} control={control}/><AnswerField label="Your decision for review" control={control}/></>:!view.closed && result?.kind === 'question' ? (
         <label>
           {result.question}
           <textarea value={answer} maxLength={2000} rows={3} disabled={busy} onChange={e => setAnswer(e.target.value)}
             style={{ display: 'block', width: '100%', marginTop: '0.4rem', font: 'inherit', boxSizing: 'border-box' }} />
         </label>
       ) : null}
-      {!view.closed && result?.kind === 'question' && <small>Your answer moves this bid to the front. Astra finishes its current bid first.</small>}
+      {!view.closed && result?.kind === 'question' && <small>Your answer stays in review. The bid moves to the front. Astra continues independently.</small>}
       {view.state === 'waiting' && result?.kind === 'question' && view.event && bidId && (
         <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} steps={steps} />
       )}

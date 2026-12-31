@@ -55,6 +55,11 @@ const schema = record({
   items: { type: 'array', items: line },
 })
 export function request(pdf: string, book: Book, pages: number) {
+  // Project scalar fields only, even if a future catalog includes review metadata.
+  if (!Number.isInteger(pages) || pages < 1 || pages > 16 || typeof pdf !== 'string' ||
+      book.entries.some(e => typeof e.name !== 'string' || (e.labor != null && !Number.isFinite(e.labor)))) {
+    throw new Hold('invalid')
+  }
   const catalog = book.entries.map((e, i) => [i + 1, e.name, e.labor ?? null]).filter((row) => row[1] !== travelName)
   return {
     model,
@@ -185,6 +190,7 @@ export function price(raw: unknown, book: Book, pages: number, keepUnpriced = fa
     assumptions: words(r.assumptions, 2000),
     exclusions: words(r.exclusions, 2000),
     uncertainty: words(r.uncertainty, 3000),
+    inputSeal: 1,
     sealedAt: new Date().toISOString(),
   }
 }

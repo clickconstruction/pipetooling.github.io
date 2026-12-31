@@ -128,8 +128,7 @@ export function Clarification({
     <section className="rq-clarify" aria-label="Clarify with Astra">
       <strong>Ask Astra to double-check</strong>
       <small>
-        Only you see this exchange. The bid stays paused until the assigned
-        estimator answers.
+        This separate plan check receives your message. It cannot change the sealed estimate. Keep prices and other bids out of your question.
       </small>
       <div role="status">
         {messages && messages.length > 1 && (

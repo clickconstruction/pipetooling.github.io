@@ -1,3 +1,4 @@
+import { ownReservation, siblingsFinished } from '../_shared/sealedEstimate.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { PDFDocument } from 'https://esm.sh/pdf-lib@1.17.1'
@@ -339,8 +340,7 @@ const TOOLS = [
   },
   {
     name: 'get_answers',
-    description:
-      'Your questions and their answers (newest first) — check this at the START of every run; an answered question may unblock parked work. Promoted questions carry the RFI number they became. Blind-safe (v2.2868): any item that mentions a reference you currently hold an unsealed shell against comes back redacted, and reappears after that shell is scored — never try to recover a redacted item another way.',
+    description: 'Estimator keys receive question status only. A plans reply can release a new plan read. Human answers stay private. Pricer keys retain the quote workflow.',
     inputSchema: { type: 'object', properties: { open_only: { type: 'boolean', description: 'true = only unanswered' } } },
   },
   {
@@ -735,8 +735,7 @@ const TOOLS = [
   },
   {
     name: 'get_fixtures_check',
-    description:
-      "A run in steps (v1.13.0, punch list #468, step 4): ask whether a run that stopped after its fixtures may go on. Answers wait (she has not finished her check and your wait has not run out: leave the shell open and end the session), or go_on with kind checked and her check (her answer on each of YOUR rows and the fixtures she says you missed, the only thing of hers you ever read on a shadow), or go_on with kind unchecked and no check (your wait ran out: go on from your own fixtures), or closed (the bid went out: void the shell). Own shells only. The first go_on stamps the run, and asking again reads the same answer.",
+    description: 'Check whether the fixture wait has ended. On go_on continue independently from your own quantities. No answers or corrections are shared.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -748,7 +747,7 @@ const TOOLS = [
   {
     name: 'next_shadow',
     description:
-      "The auto-shadow dispatcher (v2.2936): FIRST (v1.13.0) hands back one of YOUR own shells that stopped after its fixtures on a bid beside its estimator, once she has checked or your wait has run out (resumed: true, reason: 'fixtures_checked' or 'wait_ran_out', with her check when there is one: go on from it and lock); THEN (v1.3.17) hands back one of YOUR own unlocked shells whose plans ask a person answered 'Attached — rerun' (resumed: true — redo STG-2 with the new set and lock; the ask is consumed once); otherwise claim the next live bid under THE ONE RULE (v1.8.0, `_shared/shadowEligibility.ts`): the list the Console's Queue shows, in its order — human-requested bids first (oldest ask, no age limit), then ready bids by due date. The claim is the shadow shell itself, so parallel agents never share a bid; a voided shell does not block a re-claim. done: true carries `ready: 0` and `held` — every live bid with plans the rule passed over, each with its reason in plain words (the round's check-in heartbeat carries the same list). The whole point (LEARNING_PLAN.md): a shadow costs the estimator zero minutes, locks blind before her number exists, and auto-scores when she sends — run agents on this verb until it says done. Never call it again while your current shadow is unlocked.",
+      "The auto-shadow dispatcher (v2.2936): FIRST (v1.13.0) hands back one of YOUR own shells that stopped after its fixtures on a bid beside its estimator, once she has checked or your wait has run out (resumed: true, reason: 'fixtures_checked' or 'wait_ran_out', continue independently with your own counts and lock); THEN (v1.3.17) hands back one of YOUR own unlocked shells whose plans ask a person answered 'Attached — rerun' (resumed: true — redo STG-2 with the new set and lock; the ask is consumed once); otherwise claim the next live bid under THE ONE RULE (v1.8.0, `_shared/shadowEligibility.ts`): the list the Console's Queue shows, in its order — human-requested bids first (oldest ask, no age limit), then ready bids by due date. The claim is the shadow shell itself, so parallel agents never share a bid; a voided shell does not block a re-claim. done: true carries `ready: 0` and `held` — every live bid with plans the rule passed over, each with its reason in plain words (the round's check-in heartbeat carries the same list). The whole point (LEARNING_PLAN.md): a shadow costs the estimator zero minutes, locks blind before her number exists, and auto-scores when she sends — run agents on this verb until it says done. Never call it again while your current shadow is unlocked.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -797,8 +796,7 @@ const TOOLS = [
   },
   {
     name: 'score_shadows',
-    description:
-      "Score every locked shadow whose reference has since been SENT (bid_value + date present): computes delta vs the human number, records WHOSE number it was (teacher — the reference's estimator; a calibration-standard teacher counts toward Gate B, any other is practice), marks the run scored, and stamps scorecard notes on both bids. Call at the start of any run — it is the auto-scorecard. Returns the runs scored plus per-axis rolling stats (the confidence scoreboard data; gate math takes standard-teacher runs only).",
+    description: 'Record scorecards for locked, sent bids. Returns aggregate counts only. The office sees the comparison.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -1072,7 +1070,7 @@ async function resolvePricerHouse(
 let plumbingServiceTypeCache: string | null = null
 // ---------------------------------------------------------------------------
 // A run in steps (punch list #468, step 4). On a bid beside its estimator the robot writes its fixtures first,
-// stops, and goes on from her check or, when its wait runs out, from its own step. The rule is the database's
+// stops, and goes on with its own quantities. The rule is the database's
 // (robot_run_hold, robot_fixtures_stop, robot_fixtures_go_on); these are its words. Each read fails open: before
 // the migration lands, and on any error, a run goes to its seal in one stretch as it always did.
 // ---------------------------------------------------------------------------
@@ -1086,7 +1084,7 @@ async function runHoldRefusal(admin: SupabaseClient, shellId: string, verb: stri
       return `${verb} refused: this bid is beside its estimator, so your fixtures come first. Count the fixtures, call put_fixtures(bid, fixtures), and stop when it answers stop: true. You measure and price after her check.`
     }
     if (data === 'waiting') {
-      return `${verb} refused: this run stopped after its fixtures and waits on the estimator's check. Call get_fixtures_check(bid). It says wait, or it hands you her check to go on from.`
+      return `${verb} refused: this run stopped after its fixtures and waits on the estimator's check. Call get_fixtures_check(bid). It says wait, or it clears you to continue independently.`
     }
     return null
   } catch {
@@ -1104,28 +1102,18 @@ async function runIsBeside(admin: SupabaseClient, shellId: string): Promise<bool
   }
 }
 
-const BESIDE_NEXT = 'This bid is BESIDE its estimator, so the run is cut in two. First: plans, substrate, count the fixtures, put_fixtures(bid, fixtures). It answers stop: true: heartbeat blocked with waiting_on "you: your check of the fixtures", report, and end the session with the shell open and unlocked. Do not trace pipe, ct_finish_takeoff, paste_counts or lock before that. next_shadow hands the shell back when she has checked or the wait has run out, with her check to go on from.'
+const BESIDE_NEXT = 'This bid is BESIDE its estimator, so the run is cut in two. First: plans, substrate, count the fixtures, put_fixtures(bid, fixtures). It answers stop: true: heartbeat blocked with waiting_on "you: your check of the fixtures", report, and end the session with the shell open and unlocked. Do not trace pipe, ct_finish_takeoff, paste_counts or lock before that. next_shadow hands the shell back when she has checked or the wait has run out, with only your own quantities.'
 
 type GoOnAnswer = { state?: string; kind?: string | null; first?: boolean; wait_until?: string | null; check_opened?: boolean; went_on_at?: string | null; why?: string; check?: unknown }
 
 /** What `robot_fixtures_go_on` answered, as the words a robot acts on. */
 function goOnWords(a: GoOnAnswer): { go: boolean; body: Record<string, unknown> } {
-  if (a.state === 'go_on' && a.kind === 'checked') {
-    return {
-      go: true,
-      body: {
-        go_on: true, kind: 'checked', check: a.check ?? null,
-        rule: 'Her check is the ONLY thing of hers you read. Each row carries your_count, her answer and the count to go on from: right keeps yours, wrong_count gives hers, set_aside means the fixture is out. missed are fixtures she says you did not find.',
-        next: 'Go on from her check. Drop every set_aside fixture from the takeoff and the prices. Use her count on every wrong_count row. Add each missed fixture at her count, traced and priced as your own. Then finish the takeoff (ct_finish_takeoff), paste_counts and lock_shadow. Do not call put_fixtures again: your fixtures are sealed as they stood.',
-      },
-    }
-  }
   if (a.state === 'go_on') {
     return {
       go: true,
       body: {
-        go_on: true, kind: 'unchecked', check: null,
-        next: 'Your wait ran out before she finished her check. Go on from your own fixtures, as you would on a blind bid: finish the takeoff (ct_finish_takeoff), paste_counts and lock_shadow. Do not call put_fixtures again: your fixtures are sealed as they stood.',
+        go_on: true, kind: a.kind === 'checked' ? 'checked' : 'unchecked', check: null,
+        next: 'Continue independently from your own fixtures. Finish the takeoff (ct_finish_takeoff), paste_counts and lock_shadow. The review stays private. Do not call put_fixtures again.',
       },
     }
   }
@@ -1358,7 +1346,7 @@ async function openBacktestShell(
   const ref = reference.trim()
   if (!ref) return { ok: false, error: 'Missing reference_bid (bid number like b370, or uuid)' }
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  let rq = admin.from('bids').select('id, bid_number, project_name, address, customer_id, service_type_id, distance_from_office, plans_link, gc_builder_id, holdout')
+  let rq = admin.from('bids').select('id, bid_number, project_name, address, customer_id, service_type_id, distance_from_office, plans_link, gc_builder_id, holdout').is('twin_source_bid_id', null)
   rq = uuidRe.test(ref) ? rq.eq('id', ref) : rq.eq('bid_number', ref.replace(/^(bp|b)/i, ''))
   const { data: refBid, error: refErr } = await rq.maybeSingle()
   if (refErr) return { ok: false, error: `Reference lookup failed: ${refErr.message}` }
@@ -1436,6 +1424,31 @@ async function openBacktestShell(
     reference_grade: referenceGrade, grade_note: gradeNote, reference_bid_number: refBid.bid_number ?? null,
     logistics: { address: refBid.address, distance_from_office: refBid.distance_from_office, plans_link: !!refBid.plans_link, due },
   }
+}
+
+// Historical scoring must not become a side door to an active bid or a sister copy.
+// Existing ownership, lock, scorecard and count checks still apply after this gate.
+async function canReadReference(admin: SupabaseClient, reference: string, shell: string, owner: string) {
+  const [source, active, liveShell] = await Promise.all([
+    admin.from('bids').select('id').eq('id', reference).is('twin_source_bid_id', null)
+      .not('bid_date_sent', 'is', null).maybeSingle(),
+    admin.from('twin_shadow_runs').select('id').eq('status', 'open')
+      .or('twin_user_id.eq.' + owner + ',reference_bid_id.eq.' + reference).limit(1),
+    admin.from('twin_shadow_runs').select('id').eq('shadow_bid_id', shell).neq('status', 'scored').limit(1),
+  ])
+  if (source.error || !source.data || active.error || active.data?.length !== 0 ||
+      liveShell.error || liveShell.data?.length !== 0) return false
+  const copies = await admin.from('bids').select('id, bid_number', { count: 'exact' })
+    .eq('twin_source_bid_id', reference).neq('id', shell)
+    .or('created_by.eq.' + owner + ',estimator_id.eq.' + owner).limit(100)
+  if (copies.error || !copies.data || copies.count !== copies.data.length) return false
+  if (!copies.data.length) return true
+  const [shadows, scores] = await Promise.all([
+    admin.from('twin_shadow_runs').select('shadow_bid_id, status').in('shadow_bid_id', copies.data.map(c => c.id)),
+    admin.from('twin_run_scores').select('twin_bid_number').in('twin_bid_number', copies.data.map(c => String(c.bid_number))),
+  ])
+  return !shadows.error && !!shadows.data && !scores.error && !!scores.data &&
+    siblingsFinished(copies.data, shadows.data, scores.data)
 }
 
 async function callTool(req: Request, name: string, args: Record<string, unknown>) {
@@ -2305,6 +2318,19 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       return textContent(`Question parked (id ${(row as { id: string }).id.slice(0, 8)}). ${lane}${scrubNote} Pull answers with get_answers on your next run. Keep working what you can.`)
     }
     case 'get_answers': {
+      // A free-text answer can quote any other bid without an identifying name or number.
+      // Project status at the database boundary, including between runs and during retries.
+      if (twin.kind === 'estimator') {
+        const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
+        let rows = db.from('twin_questions').select('id, status, created_at')
+          .eq('twin_user_id', twin.twinUserId).order('created_at', { ascending: false }).limit(50)
+        if (args.open_only === true) rows = rows.eq('status', 'open')
+        const { data, error } = await rows
+        return error ? textContent('Question status unavailable.', true)
+          : textContent(JSON.stringify({ questions: data, sealed: true }))
+      }
       const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
         auth: { autoRefreshToken: false, persistSession: false },
       })
@@ -2653,7 +2679,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
           due: bid.bid_due_date,
           sent: bid.bid_date_sent,
           outcome: bid.outcome ?? 'open',
-          bid_value: bid.bid_value,
+          bid_value: bid.twin_source_bid_id ? null : bid.bid_value,
           last_contact: bid.last_contact,
           address: bid.address,
           // v2.2939: a shadow/backtest shell can now verify its own pairing.
@@ -2676,7 +2702,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
         rfis: (rfiRows ?? []).map((r: Record<string, unknown>) => ({ n: r.rfi_number, status: r.status })),
         open_questions_here: openQuestions,
         latest_heartbeat: hb ? { at: hb.started_at, stage: hb.stage, state: hb.state, progress: (hb as { progress?: unknown }).progress ?? null } : null,
-        audit_ledger_tail: (entries ?? []).map((e: Record<string, unknown>) => ({
+        audit_ledger_tail: bid.twin_source_bid_id ? [] : (entries ?? []).map((e: Record<string, unknown>) => ({
           at: e.occurred_at, method: e.contact_method ?? 'note', note: String(e.notes ?? '').slice(0, 300),
         })),
         // CT-3 (Wave 3.6 closure): the twin's CountTooling projects with review state —
@@ -2727,6 +2753,10 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
               const nm = String(p.name ?? '').trim().toLowerCase()
               return ext === tag.toLowerCase() || ext === String(bid.bid_number) || (nameKey.length > 0 && nm === nameKey)
             })
+            if (bid.twin_source_bid_id) {
+              // A review note or RFI can contain the chosen quantity or another takeoff.
+              return { projects: projects.map(({ id, external_ref }) => ({ id, external_ref })), notes_ledger: null }
+            }
             // Notes-ledger loop (2026-08-30): pull the note ledger of this bid's most
             // recently touched project — open RFIs are questions still waiting,
             // answered ones carry the reviewer's answer (read before re-asking).
@@ -2984,6 +3014,9 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       if (!bid) return textContent(`No bid found for "${ref}"`, true)
       if (bid.created_by !== twin.twinUserId && bid.estimator_id !== twin.twinUserId) return textContent('Not your bid (created_by / estimator fence)', true)
       if (!bid.twin_source_bid_id) return textContent(`b${bid.bid_number} has no reference pairing (twin_source_bid_id) — not a backtest shell`, true)
+      if (!await canReadReference(admin, bid.twin_source_bid_id, bid.id, twin.twinUserId)) {
+        return textContent('Reference sealed. Finish live work before reviewing a sent human bid.', true)
+      }
       // Blindness order is structural: no LOCK note on the ledger, no unseal.
       // LOCK as its own capital word (v2.3835) — `ilike '%LOCK%'` also let "blocked" / "unlock" through.
       const { data: lockNotes } = await admin.from('bids_submission_entries').select('notes').eq('bid_id', bid.id).like('notes', '%LOCK%').limit(50)
@@ -3712,7 +3745,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
           why: 'Your fixtures on this run were sealed as they stood when you first put them, for the estimator to check. A step is kept as it was, so this write was not saved.',
           next: seal.went_on_at
             ? 'You have gone on already: finish the takeoff, paste_counts and lock_shadow.'
-            : 'get_fixtures_check(bid): it says wait, or hands you her check to go on from.',
+            : 'get_fixtures_check(bid): it says wait, or clears you to continue with your own work.',
         }))
       }
       // The 🤖 Robot Default book prices a row the robot did not price itself (paste_counts' lookup).
@@ -3832,7 +3865,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       if (stop?.stop) {
         await admin.from('bids_submission_entries').insert({
           bid_id: shell.id,
-          notes: `[pipeline STOP] fixtures sealed for the estimator's check. The run waits until ${stop.wait_until ?? 'its wait runs out'}, then goes on from her check or from its own step.`,
+          notes: `[pipeline STOP] fixtures sealed for the estimator's check. The run waits until ${stop.wait_until ?? 'its wait runs out'}, then continues independently.`,
         }).then(() => {}, () => {})
         return textContent(JSON.stringify({
           ok: true, bid: `b${shell.bid_number}`, pull_id: pull.id, fixtures: rows.length, sure, priced, sheet_count: sheetCount,
@@ -3850,8 +3883,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       }))
     }
     case 'get_fixtures_check': {
-      // A run in steps (punch list #468, step 4): the one read of hers a robot makes on a shadow. Her answers on
-      // the robot's own rows and the rows she says it missed, and only once she has finished her check.
+      // Read the timing gate only. Even an older database response cannot supply corrections.
       const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
         auth: { autoRefreshToken: false, persistSession: false },
       })
@@ -3873,7 +3905,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
         await admin.from('bids_submission_entries').insert({
           bid_id: shell.id,
           notes: a.kind === 'checked'
-            ? '[pipeline GO ON] the estimator finished her check of the fixtures. The run goes on from her check.'
+            ? '[pipeline GO ON] the estimator finished her check of the fixtures. The robot continues independently.'
             : '[pipeline GO ON] the wait ran out with no finished check. The run goes on from its own fixtures, unchecked.',
         }).then(() => {}, () => {})
       }
@@ -3997,6 +4029,9 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
         return textContent(`Bid ${ref} is not yours (assigned/created).`, true)
       }
       if (!bid.twin_source_bid_id) return textContent(`b${bid.bid_number} has no reference pairing (twin_source_bid_id) — nothing to compare against.`, true)
+      if (!await canReadReference(admin, bid.twin_source_bid_id, bid.id, twin.twinUserId)) {
+        return textContent('Reference sealed. Finish live work before reviewing a sent human bid.', true)
+      }
       // The seal check — same doctrine as score_backtest's LOCK gate, in the read direction:
       // no scorecard, no reference rows. A scored shadow counts too.
       const [{ data: scored }, { data: shadowScored }] = await Promise.all([
@@ -4094,7 +4129,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       const ref = String(args.reference_bid ?? '').trim()
       if (!ref) return textContent('Missing reference_bid', true)
       const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-      let rq = admin.from('bids').select('id, bid_number, project_name, address, customer_id, service_type_id, distance_from_office, plans_link, gc_builder_id, bid_due_date, bid_date_sent, robot_opt_out')
+      let rq = admin.from('bids').select('id, bid_number, project_name, address, customer_id, service_type_id, distance_from_office, plans_link, gc_builder_id, bid_due_date, bid_date_sent, robot_opt_out').is('twin_source_bid_id', null)
       rq = uuidRe.test(ref) ? rq.eq('id', ref) : rq.eq('bid_number', ref.replace(/^(bp|b)/i, ''))
       const { data: refBid, error: refErr } = await rq.maybeSingle()
       if (refErr) return textContent(`Reference lookup failed: ${refErr.message}`, true)
@@ -4109,7 +4144,10 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
         return textContent(`b${refBid.bid_number} is opted out of robot shadowing on its bid form — the estimator asked for no shadow. Pick another reference.`, true)
       }
       // v2.5753: the LIVE run only — a voided shell ended that shell, not the bid, so a fresh one may open.
-      const { data: existingRun } = await admin.from('twin_shadow_runs').select('id, shadow_bid_id, status').eq('reference_bid_id', refBid.id).neq('status', 'void').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      const { data: existingRun, error: reservationError } = await admin.from('twin_shadow_runs').select('id, shadow_bid_id, status, twin_user_id').eq('reference_bid_id', refBid.id).neq('status', 'void').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      if (reservationError || (existingRun && !ownReservation(existingRun, twin.twinUserId))) {
+        return textContent('This bid is unavailable for a new shadow.', true)
+      }
       if (existingRun) {
         const { data: sb } = await admin.from('bids').select('bid_number').eq('id', existingRun.shadow_bid_id).maybeSingle()
         return textContent(JSON.stringify({ ok: true, reused: true, shadow_bid: `b${sb?.bid_number}`, status: existingRun.status }, null, 2))
@@ -4162,7 +4200,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
               await admin.from('bids_submission_entries').insert({
                 bid_id: st.shadow_bid_id,
                 notes: a.kind === 'checked'
-                  ? '[pipeline GO ON] the estimator finished her check of the fixtures. The run goes on from her check.'
+                  ? '[pipeline GO ON] the estimator finished her check of the fixtures. The robot continues independently.'
                   : '[pipeline GO ON] the wait ran out with no finished check. The run goes on from its own fixtures, unchecked.',
               }).then(() => {}, () => {})
             }
@@ -4215,7 +4253,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
             const { data: ref } = await admin.from('bids').select('bid_number, project_name, plans_link, robot_requested_at').eq('id', shell.twin_source_bid_id!).maybeSingle()
             await admin.from('bids_submission_entries').insert({
               bid_id: shell.id,
-              notes: `[pipeline STG-0 resume] a person answered the plans ask "${String(ask.answer ?? '').slice(0, 80)}" — the reference carries the new set; redo STG-2 onward and lock.`,
+              notes: `[pipeline STG-0 resume] the plan review is complete — the reference carries the new set; redo STG-2 onward and lock.`,
             }).then(() => {}, () => {})
             return textContent(JSON.stringify({
               ok: true, resumed: true,
@@ -4224,7 +4262,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
               project: (ref as { project_name?: string | null } | null)?.project_name ?? shell.project_name,
               plans_link: (ref as { plans_link?: string | null } | null)?.plans_link ?? null,
               requested: !!(ref as { robot_requested_at?: string | null } | null)?.robot_requested_at,
-              asked: ask.question, answered: ask.answer,
+              sealed: true,
               next: 'This is YOUR existing shell, handed back because a person answered your plans ask. Redo STG-2 with the plan set now on the reference (plan-fetch reads the new link), then STG-3 and STG-5, and lock_shadow. Do not call next_shadow again until it is locked.',
             }, null, 2))
           }
@@ -4343,7 +4381,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       const { data: locked, error } = await admin.from('twin_shadow_runs')
         .select('id, shadow_bid_id, reference_bid_id, axis, locked_total').eq('status', 'locked')
       if (error) return textContent(`Lookup failed: ${error.message}`, true)
-      const scored: Array<Record<string, unknown>> = []
+      let scored = 0
       for (const run of locked ?? []) {
         const { data: refBid } = await admin.from('bids')
           .select('bid_number, project_name, bid_value, bid_date_sent, outcome, estimator_id, bid_date_sent_attested_by, created_by, cover_letter_alt_texts').eq('id', run.reference_bid_id).maybeSingle()
@@ -4361,38 +4399,33 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
           scored_at: new Date().toISOString(),
           teacher_user_id: teacher.id, teacher_name: teacher.name,
         }).eq('id', run.id)
-        const { data: sb } = await admin.from('bids').select('bid_number').eq('id', run.shadow_bid_id).maybeSingle()
         const teacherLabel = teacher.name ? ` by ${teacher.name} (${teacher.standard ? 'calibration standard' : 'practice teacher — not a gate run'})` : ''
         const line = `[shadow SCORECARD] Twin locked $${Number(run.locked_total).toLocaleString()} (blind, pre-send) vs human $${refVal.toLocaleString()}${referenceWholeLabel(refWhole)}${teacherLabel} = ${delta == null ? 'n/a' : (delta > 0 ? '+' : '') + (Math.round(delta * 10) / 10) + '%'} — axis ${run.axis ?? 'unclassified'}, reference b${refBid.bid_number} (${refBid.project_name}).`
         await admin.from('bids_submission_entries').insert({ bid_id: run.shadow_bid_id, notes: line }).then(() => {}, () => {})
         await admin.from('bids_submission_entries').insert({ bid_id: run.reference_bid_id, notes: line }).then(() => {}, () => {})
-        scored.push({ shadow_bid: `b${sb?.bid_number}`, reference: `b${refBid.bid_number}`, axis: run.axis, locked: run.locked_total, human: refVal, human_base: refWhole.base, add_ons: refWhole.addOns, delta_pct: delta == null ? null : Math.round(delta * 10) / 10, teacher: teacher.name, teacher_standard: teacher.standard })
+        scored++
       }
-      // Confidence scoreboard: rolling per-axis stats over all scored runs. Gate
-      // math takes STANDARD-teacher runs only (v2.3080); practice runs are counted
-      // beside them so the difference is visible.
+      // Keep the detailed scorecard with the humans. This shared maintenance
+      // verb can score another seat's work while the caller is still bidding.
+      // Retain the calibration gate without sending project names, scores,
+      // teacher identities, individual deltas or recoverable single-bid means.
       const { data: allScored } = await admin.from('twin_shadow_runs')
         .select('axis, delta_pct, scored_at, teacher_user_id, assisted_at').eq('status', 'scored').order('scored_at', { ascending: false })
       const { data: standards } = await admin.from('users').select('id').eq('calibration_standard', true)
       const standardIds = new Set(((standards ?? []) as Array<{ id: string }>).map((u) => u.id))
-      const byAxis: Record<string, { standard: number[]; practice: number[]; assisted: number }> = {}
+      const byAxis = new Map<string, number[]>()
       for (const r of allScored ?? []) {
-        const bucket = (byAxis[r.axis ?? 'unclassified'] ??= { standard: [], practice: [], assisted: 0 })
-        // v2.6237: a run the estimator took robot fixtures on is counted with practice, never toward the gate.
-        if (r.assisted_at) bucket.assisted++
         const isStandard = !!r.teacher_user_id && standardIds.has(r.teacher_user_id as string) && !r.assisted_at
-        ;(isStandard ? bucket.standard : bucket.practice).push(Number(r.delta_pct))
+        if (!isStandard) continue
+        const axis = r.axis ?? 'unclassified'
+        const recent = byAxis.get(axis) ?? []
+        if (recent.length < 5) recent.push(r.delta_pct == null ? Infinity : Number(r.delta_pct))
+        byAxis.set(axis, recent)
       }
-      const scoreboard = Object.entries(byAxis).map(([axis, { standard, practice, assisted }]) => {
-        const all = [...standard, ...practice]
-        return {
-          axis, runs: all.length, standard_runs: standard.length, practice_runs: practice.length, assisted_runs: assisted,
-          mean_abs_pct: all.length ? Math.round((all.reduce((s, d) => s + Math.abs(d), 0) / all.length) * 10) / 10 : null,
-          last5_in_8pct: standard.slice(0, 5).filter((d) => Math.abs(d) <= 8).length,
-          gate_b_met: standard.length >= 5 && standard.slice(0, 5).every((d) => Math.abs(d) <= 8),
-        }
-      })
-      return textContent(JSON.stringify({ newly_scored: scored, scoreboard, gate_note: 'gate_b_met / last5_in_8pct count calibration-standard teachers only (users.calibration_standard), never an assisted run (the estimator took robot fixtures, v2.6237); practice_runs are shown, not gated.' }, null, 2))
+      const calibrated = [...byAxis.values()].filter(recent => recent.length === 5 && recent.every(d => Math.abs(d) <= 8))
+      return textContent(JSON.stringify({
+        newly_scored_count: scored, calibrated_axes: allScored && standards ? calibrated.length : null,
+      }))
     }
     default:
       return textContent(`Unknown tool: ${name}`, true)

@@ -119,7 +119,7 @@ export const ROBOT_LINE_WORDS = {
   waitsForAnswer: 'It waits for your answer.',
   check: 'Check them to see them',
   goesOnNextRound: 'The robot goes on without your check at its next round.',
-  goesOnFromCheck: 'You checked its fixtures. It goes on from your check at its next round.',
+  goesOnFromCheck: 'You checked its fixtures. It continues with its own counts. Your corrections stay in review.',
   stoppedAtFixtures: 'It stopped after its fixtures and goes on at its next round.',
   pickedUp: 'A robot picked it up.',
   working: 'It is working.',
