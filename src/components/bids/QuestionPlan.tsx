@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { FileSearch, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import { verifiedQuestionPlan } from '../../lib/bids/verifiedQuestionPlan'
+import { drawingAreas, type Drawing } from '../../lib/bids/questionFocus'
+import { QuestionEvidence } from './QuestionEvidence'
+import type { SheetPage } from '../../lib/bids/citedSheet'
 import { CitedQuestion } from './CitedQuestion'
 import { printedSheet, citedPage } from '../../lib/bids/citedSheet'
 import type { ReactNode } from 'react'
@@ -34,6 +37,8 @@ type Plan = {
   choices: ReturnType<typeof sheetChoices>
   kind: Props['kind']
   linkCaption: boolean
+  index: { printed: (string | null)[]; pages: SheetPage[] }
+  drawings: Drawing[]
 }
 
 // Remount before paint when switching bids, answers or questions. Keep the
@@ -52,6 +57,7 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
   const [plan, setPlan] = useState<Plan>()
   const [error, fail] = useState('')
   const [selected, select] = useState<number>()
+  const [browse, compare] = useState(false)
   const linked = !!lead
   useEffect(() => {
     if (!attempt) return
@@ -62,6 +68,8 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
       const checked = await verifiedQuestionPlan(
         { bid, question, kind },
         signal,
+        undefined,
+        linked,
       )
       if (signal.aborted) return
       if (!checked) {
@@ -81,10 +89,12 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
       const hints = questionHints(question)
       const labels: PageLabel[][] = []
       const printed: (string | null)[] = []
+      const pages: SheetPage[] = []
       const search =
-        doc.numPages > 1 &&
-        hints.pages.length !== 1 &&
-        !!(hints.sheets.length || hints.targets.length)
+        linked ||
+        (doc.numPages > 1 &&
+          hints.pages.length !== 1 &&
+          !!(hints.sheets.length || hints.targets.length))
       for (let n = 1; n <= doc.numPages; n++) {
         if (signal.aborted) return
         if (!search) {
@@ -95,6 +105,7 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
         const words = await planLabels(sheet)
         labels.push(words)
         const { width, height } = sheet.getViewport({ scale: 1 })
+        pages.push({ labels: words, width, height })
         if (linked) printed.push(printedSheet({ labels: words, width, height }))
       }
       const exact = hints.sheets.flatMap((key) => {
@@ -108,6 +119,10 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
         setPlan({
           kind,
           linkCaption: linked,
+          index: { printed, pages },
+          drawings: linked
+            ? drawingAreas(question, printed, pages, checked.focus)
+            : [],
           doc,
           digest,
           bytes,
@@ -128,6 +143,11 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
     }
   }, [attempt, bid, kind, question, linked])
   const page = selected ?? plan?.initial
+  const drawing =
+    plan?.drawings.find((d) => d.page === selected) ??
+    plan?.drawings.find((d) => d.areas.length) ??
+    plan?.drawings[0]
+  const focused = plan && drawing && !browse
   return (
     <>
       {lead?.(
@@ -136,10 +156,31 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
           question={question}
           kind={kind}
           bytes={plan?.bytes}
+          index={plan?.index}
           prose={prose}
         />,
       )}
-      <figure className="rq-plan">
+      <figure className={linked ? 'rq-plan rq-linked' : 'rq-plan'}>
+        {drawing && (
+          <div className="rq-tools">
+            {plan?.drawings.map((d) => (
+              <button
+                type="button"
+                key={d.page}
+                aria-pressed={!browse && d === drawing}
+                onClick={() => {
+                  select(d.page)
+                  compare(false)
+                }}
+              >
+                {d.sheet}
+              </button>
+            ))}
+            <button type="button" onClick={() => compare(!browse)}>
+              {browse ? 'Back to evidence' : 'Compare pages'}
+            </button>
+          </div>
+        )}
         {!attempt ? (
           <button type="button" onClick={() => start(1)}>
             <FileSearch size={16} /> Show plan
@@ -159,6 +200,18 @@ function Source({ bid, question, kind, auto, lead, prose }: Props) {
           </small>
         ) : !plan ? (
           <small role="status">Checking the question against the plans…</small>
+        ) : focused ? (
+          <>
+            {!drawing.areas.length && (
+              <small>Exact location unconfirmed. Check the full sheet.</small>
+            )}
+            <QuestionEvidence
+              key={drawing.page}
+              doc={plan.doc}
+              bytes={plan.bytes}
+              drawing={drawing}
+            />
+          </>
         ) : plan.initial === null && plan.doc.numPages > 1 ? (
           <SheetChoices plan={plan} bid={bid} question={question} />
         ) : (

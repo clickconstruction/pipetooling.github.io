@@ -7,15 +7,15 @@
   min-height: 0;
   padding: 0;
   background: transparent;
-  color: var(--text-link);
+  color: var(--text-red-700);
   text-decoration: underline;
   text-underline-offset: 0.18em;
   cursor: pointer;
 }
 .rq-words
   button.rq-cite.ap-reference:is(:hover, :focus-visible, [aria-current]) {
-  background: var(--bg-violet-100);
-  color: var(--text-violet-800);
+  background: var(--bg-red-tint);
+  color: var(--text-red-800);
 }
 dialog.rq-count {
   width: min(96vw, 100rem);

@@ -11,6 +11,7 @@ export async function verifiedQuestionPlan(
   { bid, question, kind }: QuestionKey,
   signal: AbortSignal,
   existing?: ArrayBuffer,
+  withFocus = false,
 ) {
   async function fetchPlan() {
     const file = await withSupabaseRetry<Blob>(
@@ -47,11 +48,24 @@ export async function verifiedQuestionPlan(
       supabase.rpc('astra_bid', {
         p_bid: bid,
         p_action: 'question_plan',
-        p_answer: JSON.stringify({ digest, kind, question }),
+        p_answer: JSON.stringify({
+          digest,
+          kind,
+          question,
+          focus: withFocus ? 1 : undefined,
+        }),
       }),
     'verify question plan',
     { maxRetries: 0 },
   )
   if (signal.aborted) return
-  return matched === true ? { bytes, digest } : null
+  if (
+    withFocus &&
+    matched &&
+    typeof matched === 'object' &&
+    'focus' in matched &&
+    Array.isArray(matched.focus)
+  )
+    return { bytes, digest, focus: matched.focus }
+  return matched === true ? { bytes, digest, focus: [] } : null
 }

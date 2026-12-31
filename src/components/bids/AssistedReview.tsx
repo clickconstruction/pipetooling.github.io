@@ -1,3 +1,4 @@
+import { suggestedReplies } from '../../lib/bids/questionFocus'
 import { QuestionPlan } from './QuestionPlan'
 import { useRef, useState } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -24,6 +25,7 @@ function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'r
   question: string
 }) {
   const [answer, setAnswer] = useState('')
+  const replies = suggestedReplies(question)
   const [problem, fail] = useState('')
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
@@ -59,6 +61,11 @@ function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'r
       <QuestionPlan bid={bid.id} question={question} kind="open" auto
         lead={text => <p><strong>{text}</strong></p>}
         prose={text => <AstraNote bid={bid.id} digest={draft?.planDigest} text={text} lines={draft?.lines ?? []} />} />
+      {replies.length===2 && !answer && <div className="rr-row">
+        <small>Start an editable reply</small>
+        {replies.map(reply=><button type="button" key={reply} disabled={busy || !!problem}
+          onClick={()=>setAnswer(reply)}>{reply}</button>)}
+      </div>}
       <label>
         Your answer for Astra
         <textarea value={answer} onChange={e => setAnswer(e.target.value)} maxLength={2000} disabled={busy || !!problem}
@@ -144,7 +151,7 @@ export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
   return (
     <>
       {!view.closed && view.state === 'waiting' && view.event && question && (
-        <Answer bid={bid} event={view.event} question={question} draft={draft} refresh={refresh} />
+        <Answer key={view.event} bid={bid} event={view.event} question={question} draft={draft} refresh={refresh} />
       )}
       {(draft || decisions.length > 0) && (
         <section aria-label="Saved work" className="rr-head rr-saved">

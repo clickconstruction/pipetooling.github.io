@@ -7,38 +7,71 @@ import {
   type QuestionKey,
 } from '../../lib/bids/verifiedQuestionPlan'
 import { readTitles, oneSheetPdf } from '../../lib/bids/questionSheetPdf'
+import {
+  decisionText,
+  drawingAreas,
+  type Drawing,
+} from '../../lib/bids/questionFocus'
+import { QuestionEvidence } from './QuestionEvidence'
 import './CitedQuestion.css'
 
 type Props = QuestionKey & {
   bytes?: ArrayBuffer
+  index?: Awaited<ReturnType<typeof readTitles>>
   prose?: (text: string) => ReactNode
 }
 
+function emphasis(text: string, prose?: Props['prose']) {
+  return text
+    .split(
+      /(\b(?:include|exclude|retain|provide|carry|replace|reuse|expand|allow|add|omit|install|price|separately|by others|as drawn|per keynote|all (?:\d+|[a-z]+))\b)/gi,
+    )
+    .map((piece, i) =>
+      i % 2 ? (
+        <span className="rq-action" key={i}>
+          {piece}
+        </span>
+      ) : (
+        <Fragment key={i}>{piece && (prose?.(piece) ?? piece)}</Fragment>
+      ),
+    )
+}
+
 function words(
-  question: string,
+  textValue: string,
   select: (sheet: string) => void,
   active?: string,
   prose?: Props['prose'],
 ) {
-  return sheetParts(question).map(({ text, sheet }, i) =>
-    sheet ? (
-      <button
-        key={i}
-        type="button"
-        className="ap-reference rq-cite"
-        aria-haspopup={active ? undefined : 'dialog'}
-        aria-current={active === sheet ? 'page' : undefined}
-        title={'Open ' + sheet + ' in Count Tooling'}
-        onClick={(event) => {
-          event.stopPropagation()
-          select(sheet)
-        }}
-      >
-        {text}
-      </button>
-    ) : (
-      <Fragment key={i}>{prose?.(text) ?? text}</Fragment>
-    ),
+  const { ask, context } = decisionText(textValue)
+  const parts = (text: string, decision: boolean) =>
+    sheetParts(text).map(({ text, sheet }, i) =>
+      sheet ? (
+        <button
+          key={i}
+          type="button"
+          className="ap-reference rq-cite"
+          aria-haspopup={active ? undefined : 'dialog'}
+          aria-current={active === sheet ? 'page' : undefined}
+          title={'Open ' + sheet + ' in Count Tooling'}
+          onClick={(event) => {
+            event.stopPropagation()
+            select(sheet)
+          }}
+        >
+          {text}
+        </button>
+      ) : (
+        <Fragment key={i}>
+          {decision ? emphasis(text, prose) : (prose?.(text) ?? text)}
+        </Fragment>
+      ),
+    )
+  return (
+    <>
+      <span className="rq-ask">{parts(ask, true)}</span>
+      {context && <span className="rq-why">{parts(context, false)}</span>}
+    </>
   )
 }
 
@@ -64,6 +97,7 @@ function SheetDialog({
   question,
   kind,
   bytes,
+  index,
   initial,
   close,
 }: Props & { initial: string; close: () => void }) {
@@ -72,6 +106,7 @@ function SheetDialog({
   const [file, setFile] = useState<{
     bytes: ArrayBuffer
     printed: (string | null)[]
+    drawings: Drawing[]
   }>()
   const [error, fail] = useState('')
   useEffect(() => {
@@ -86,7 +121,7 @@ function SheetDialog({
   }, [])
   // Freeze the bytes present at click time. A thumbnail finishing in the
   // background must not restart an open drawing or change its source.
-  const atClick = useRef(bytes)
+  const atClick = useRef({ bytes, index })
   useEffect(() => {
     const controller = new AbortController()
     const signal = controller.signal
@@ -94,7 +129,8 @@ function SheetDialog({
       const checked = await verifiedQuestionPlan(
         { bid, kind, question },
         signal,
-        atClick.current,
+        atClick.current.bytes,
+        true,
       )
       if (signal.aborted) return
       if (!checked) {
@@ -103,8 +139,14 @@ function SheetDialog({
         )
         return
       }
-      const printed = await readTitles(checked.bytes, signal)
-      if (!signal.aborted) setFile({ bytes: checked.bytes, printed })
+      const { printed, pages } =
+        atClick.current.index ?? (await readTitles(checked.bytes, signal))
+      if (!signal.aborted)
+        setFile({
+          bytes: checked.bytes,
+          printed,
+          drawings: drawingAreas(question, printed, pages, checked.focus),
+        })
     }
     void load().catch(() => {
       if (!signal.aborted)
@@ -113,6 +155,15 @@ function SheetDialog({
     return () => controller.abort()
   }, [bid, question, kind])
   const page = file && citedPage(sheet, file.printed)
+  const drawing = file?.drawings.find((d) => d.page === page)
+  const [full, setFull] = useState(false)
+  function switchSheet(next: string) {
+    if (sheet !== next) {
+      select(next)
+      setFull(false)
+    }
+  }
+  const detail = !!drawing?.areas.length && !full
   return createPortal(
     <dialog
       ref={dialog}
@@ -136,19 +187,55 @@ function SheetDialog({
           <X size={19} />
         </button>
       </div>
-      {!file ? (
-        <p role="status">
-          {error || 'Checking the sheet number against the plans…'}
-        </p>
-      ) : !page ? (
-        <p role="status">
-          Couldn’t verify a single drawing for <strong>{sheet}</strong>. Close
-          this view and use the plan preview to compare pages.
-        </p>
-      ) : (
-        <CountFrame key={sheet} bytes={file.bytes} sheet={sheet} page={page} />
-      )}
-      <div className="rq-words">{words(question, select, sheet)}</div>
+      <div className="rq-split">
+        <div className="rq-words">
+          {words(question, switchSheet, sheet)}
+          {drawing && drawing.areas.length > 0 && (
+            <button
+              type="button"
+              className="rq-switch"
+              onClick={() => setFull(!full)}
+            >
+              {full ? 'Back to close-ups' : 'View in Count Tooling'}
+            </button>
+          )}
+        </div>
+        <div>
+          {!file ? (
+            <p role="status">
+              {error ||
+                'Opening ' +
+                  sheet +
+                  '… Checking the question and matching the sheet number to the current plan.'}
+            </p>
+          ) : !page ? (
+            <p role="status">
+              Couldn’t verify a single drawing for <strong>{sheet}</strong>.
+              Close this view and use the plan preview to compare pages.
+            </p>
+          ) : (
+            <>
+              {detail && drawing && (
+                <QuestionEvidence
+                  key={'detail' + sheet}
+                  drawing={drawing}
+                  bytes={file.bytes}
+                />
+              )}
+              {!drawing?.areas.length && (
+                <small>Exact location unconfirmed. Check the full sheet.</small>
+              )}
+              <CountFrame
+                key={sheet}
+                bytes={file.bytes}
+                sheet={sheet}
+                page={page}
+                preview={detail}
+              />
+            </>
+          )}
+        </div>
+      </div>
     </dialog>,
     document.body,
   )
@@ -159,10 +246,12 @@ function CountFrame({
   bytes,
   sheet,
   page,
+  preview,
 }: {
   bytes: ArrayBuffer
   sheet: string
   page: number
+  preview: boolean
 }) {
   const [status, setStatus] = useState<'opening' | 'opened' | 'failed'>(
     'opening',
@@ -228,7 +317,8 @@ function CountFrame({
         sandbox="allow-scripts allow-same-origin"
         referrerPolicy="no-referrer"
         title={'Count Tooling sheet ' + sheet}
-        aria-hidden={status !== 'opened'}
+        aria-hidden={preview || status !== 'opened'}
+        tabIndex={preview || status !== 'opened' ? -1 : 0}
       />
     </>
   )

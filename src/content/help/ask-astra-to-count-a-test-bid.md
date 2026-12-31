@@ -27,9 +27,13 @@ When history is available, choose **Save RFI wording** or **Save Supplier wordin
 
 ## Check the drawing behind a question
 
-Open the question count in **Robot Review**. Choose an underlined sheet number in an Astra question. **Count Tooling** opens that drawing for viewing only. Choose another sheet number below the drawing to switch sheets. Close the viewer to return to your answer.
+Open the question count in **Robot Review**. Choose an underlined sheet number in an Astra question. The question stays visible while **Count Tooling** opens. Choose another sheet number to switch drawings.
 
-If the sheet number is unclear, compare the drawings. Tap the plan image or choose **Show plan**. The outline points to a room or detail label. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
+Red rings show suggested locations. Amber outlines show notes. Select the underlined words above the drawing to change the close-up. Check the printed note against the drawing. Choose **Hide marks** to see the lines underneath. Choose **Wrong spot?** to check the full sheet. Include any correction in your answer.
+
+Choose **View in Count Tooling** to inspect the original sheet. Choose **Back to close-ups** to return. Close the viewer to return to your answer.
+
+If the sheet number is unclear, compare the drawings. Tap the plan image or choose **Show plan**. Choose **Compare pages** when several drawings may apply. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
 
 If several drawings could apply, open either thumbnail or use the arrows to compare the next pair. The page numbers under the images are PDF pages. Check each possible match against the sheet title. If the question or file has changed, refresh the review and check the latest plans before answering. Saved answers from the current run also offer a plan preview.
 
@@ -46,6 +50,8 @@ Use **Record a bid decision** for a choice, correction or follow-up. Include the
 Use **Bookmark this note** to mark your place. On return, choose **Go to my bookmarked note**. A bookmark follows one note on the current set. Open the history to find notes from an earlier set.
 
 A changed source can reopen checks. Verify earlier decisions against the current drawings. A stale tab cannot replace a newer choice. If a save fails, copy your note and refresh before trying again. Saving a note leaves Counts, Pricing and Astra’s queue alone. Use **Answer and resume** to give Astra a decision.
+
+If you see **Start an editable reply**, choose a starting point or write your own answer. Check your wording before you choose **Answer and resume**.
 
 ## Compare a line on a worksheet
 
