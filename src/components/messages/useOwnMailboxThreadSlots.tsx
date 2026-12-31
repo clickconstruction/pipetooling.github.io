@@ -2,7 +2,7 @@
  * Punch list #207 (v2.6745), the owner's variant of call 1: the strip above the reply box (`threadSlots.tsx`'s
  * `aboveBox`, after cut 2's owed strip) while the court is ours by their last word alone. *Answered them from your own
  * mailbox?* with **Find my sent mail** (My email's list as the person over their Sent, a mail to one of their addresses
- * in the last 30 days; each not yet on a thread gets **Tag it** onto the job in view, else their star, else the job
+ * in the last 30 days; each not yet on a thread gets **Save it** on a visible destination or the job
  * picker) and **I answered, write it down** (one optional line, then `answered_from_own_mailbox`). The kernel
  * `messages/ownMailboxAnswer.ts` decides when the strip shows and the words; `ownMailboxAnswerIo.ts` calls. Drawn for
  * the office team alone, and only while a thread is open under the page's providers.
@@ -15,7 +15,7 @@ import { owedStore } from '../../lib/followUp/owedStore'
 import { canOpenGcProjects } from '../../lib/gc/access'
 import { isMyMailRefusal, myMailRefusalDrawn } from '../../lib/myMail/myMailIo'
 import { jobRefOf } from '../../lib/messages/jobKeys'
-import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
+import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentJobKey, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
 import { supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
 import { courtOf } from '../../lib/messages/thread'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -43,6 +43,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   const reread = useMessagesReread()
   const snap = useSyncExternalStore(owedStore.subscribe, owedStore.get, owedStore.get)
   const [mode, setMode] = useState<Mode>('idle')
+  const [searchedJob, setSearchedJob] = useState<string | null>(null)
   const [offers, setOffers] = useState<SentOffer[]>([])
   const [words, setWords] = useState('')
   const [status, setStatus] = useState<string | null>(null)
@@ -59,6 +60,11 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   const addresses = contactEmailAddresses(contact)
   const theirs = open.rail.map((k) => open.tiles[k]).filter((t): t is NonNullable<typeof t> => Boolean(t))
 
+  // A search can finish after the user has switched jobs. Only save directly if the
+  // original destination still matches, and its label can be shown beside Save it.
+  const currentJob = sentJobKey(open.jobFilter, contact, open.rail)
+  const destination = currentJob && currentJob === searchedJob ? open.tiles[currentJob] : null
+
   const find = async () => {
     const q = sentMailQuery(addresses)
     if (!q) {
@@ -67,6 +73,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       setOffers([])
       return
     }
+    setSearchedJob(currentJob)
     setMode('finding')
     setStatus(null)
     setBusy(true)
@@ -114,8 +121,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   }
 
   const tag = (threadId: string) => {
-    const job = tagJobFor(open.jobFilter, contact.defaultJobId)
-    if (job) void tagOnto(threadId, `${job.kind}:${job.id}`)
+    if (destination) void tagOnto(threadId, destination.key)
     else setPicking(threadId)
   }
 
@@ -160,9 +166,12 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
               <span style={{ fontWeight: 600 }}>{o.row.subject}</span>
               <span style={muted}>to {o.row.who.name || o.row.who.address}</span>
               {o.offer === 'tag' ? (
-                <button type="button" style={door} disabled={busy} onClick={() => tag(o.row.threadId)}>
-                  {OWN_MAILBOX_WORDS.tag}
-                </button>
+                <>
+                  <span style={muted}>{destination ? `Save to ${destination.num} ${destination.name}` : 'Choose a job when you save'}</span>
+                  <button type="button" style={door} disabled={busy} onClick={() => tag(o.row.threadId)}>
+                    {OWN_MAILBOX_WORDS.tag}
+                  </button>
+                </>
               ) : (
                 <span style={muted}>{OWN_MAILBOX_WORDS.onThread}</span>
               )}

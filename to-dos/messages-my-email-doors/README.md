@@ -2,7 +2,7 @@
 name: "Messages → My email: a door on the job and the bid, where the person already works, and the Sent side with no press"
 number: 263
 group: close
-status: proposed 2026-11-04 from Grace's review of #230 · the owner answered 2026-11-08 (calls 1, 2 and 5 yes, now; call 3 no) · SHIPPED 2026-11-08/09 as three PRs — PR A #7374 (call 1, v2.6730), PR B #7384 (call 2, v2.6751, its migration pushed 2026-11-09 right after the merge, gmail-mine deployed), PR C #7377 (call 5, v2.6747, gmail-mine redeployed) — each walked on the dev server as far as the dev's seat allows; the live reads and the live send are Grace's
+status: proposed 2026-11-04 from Grace's review of #230 · the owner answered 2026-11-08 (calls 1, 2 and 5 yes, now; call 3 no) · SHIPPED 2026-11-08/09 as three PRs — PR A #7374 (call 1, v2.6730), PR B #7384 (call 2, v2.6751, its migration pushed 2026-11-09 right after the merge, gmail-mine deployed), PR C #7377 (call 5, v2.6747, gmail-mine redeployed) — each walked on the dev server as far as the dev's seat allows; the live reads and the live send are Grace's · 2026-12-15 draft codex/sent-job-guard — Automatic Sent filing skips a recipient with multiple open jobs, even with a star. Synthetic checks only. Live verification remains open.
 summary: >
   My email (#230) shipped 2026-11-01 as a tab on Messages, the person's own Inbox and Sent with one
   press to tag a conversation onto a job. Four days on, the usage ledger shows no office member on

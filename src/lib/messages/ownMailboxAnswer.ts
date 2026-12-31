@@ -3,7 +3,7 @@
  * an estimator who answered a customer from their own mailbox, wendi@ and not bids@, leaves the thread reading Our move,
  * since the reader reads the two boxes alone (and since v2.6731 their Sent folders). The strip sits above the reply box
  * while the court is ours and nothing is owed, and offers two doors: **Find my sent mail**, My email's list as the person
- * over their Sent, each mail to one of the person's addresses in the last 30 days not yet on a thread offered **Tag it**
+ * over their Sent, each mail to one of the person's addresses in the last 30 days not yet on a thread offered **Save it**
  * onto the thread's job; and **I answered, write it down**, one optional line of words, then `answered_from_own_mailbox`
  * writes the answer as our line and the court flips. Pure: `useOwnMailboxThreadSlots` draws, `ownMailboxAnswerIo` calls.
  */
@@ -62,9 +62,20 @@ export function sentMailQuery(addresses: readonly string[]): string | null {
   return `${who} newer_than:${OWN_MAILBOX_DAYS}d`
 }
 
-/** The job a tag lands on without asking: the thread's job in view, else the person's star. Null asks the picker. */
+/** The hand-written answer keeps its existing default. Saving mail requires a separate destination check. */
 export function tagJobFor(jobFilter: string | null, defaultJobId: string | null): JobRef | null {
   return jobRefOf(jobFilter ?? defaultJobId)
+}
+
+/**
+ * Save it can use the job in view or a sole starred job. Count even ties whose tile has not
+ * loaded yet. Never replace a stale filter with a star, or use a star to break a tie.
+ */
+export function sentJobKey(filter: string | null, contact: Pick<Contact, 'jobIds' | 'defaultJobId'>, rail: readonly string[]): string | null {
+  const keys = new Set([...contact.jobIds, ...rail])
+  if (filter !== null) return keys.has(filter) ? filter : null
+  const star = contact.defaultJobId
+  return star && keys.size === 1 && keys.has(star) ? star : null
 }
 
 /** One sent mail as the strip lists it: offered a tag, or already on a thread (tagged, or a line holds its Message-ID). */

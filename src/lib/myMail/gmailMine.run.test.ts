@@ -1938,6 +1938,63 @@ describe('gmail-mine: the Sent side with no press (punch list #263 PR B)', () =>
     expect(placedLines()).toHaveLength(2)
   })
 
+  it('leaves a JP1077 reply unfiled when JP1081 is starred and both jobs are open', async () => {
+    marisol().my_mail_sent_read_at = '2026-11-01T00:00:00.000Z'
+    db.rows('contact_jobs').push({ contact_id: 'c-dale', bid_id: null, project_id: null, jobs_ledger_id: ELM, is_default: false })
+    google.boxes[MARISOL]!.mails = [sentMail('g-change', 't-change', '2026-11-02T10:00:00.000Z', DALE, 'Re: JP1077 Elm Court change', 'Approved.')]
+    expect((await cron({ action: 'follow' })).status).toBe(200)
+    expect(placedLines().map(l => l.jobs_ledger_id)).toEqual([])
+    expect(db.rows('email_tag_threads')).toEqual([])
+    expect(rpcs('email_write_line')).toHaveLength(0)
+    expect(gmailChanges()).toEqual([])
+    expect(marisol().my_mail_sent_read_at).toBe('2026-11-02T10:00:00.000Z')
+  })
+
+  it.each(['first', 'last'])('requires a deliberate tag on a shared billing domain with the two-job customer %s', async (order) => {
+    db.tables.contact_jobs = []
+    db.rows('customers').find(c => c.id === 'cust-harbor')!.billing_email = 'payments@ridgeway.example'
+    db.rows('jobs_ledger').find(j => j.id === MILL)!.customer_id = 'cust-ridgeway'
+    if (order === 'last') db.rows('customers').reverse()
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+    marisol().my_mail_sent_read_at = at(20)
+    const sent = sentMail('g-change', 't-change', at(15), DALE, 'Re: JP1077 Elm Court change', 'Approved.')
+    sent.files = [{ partId: '1', name: 'change.pdf', mime: 'application/pdf', bytes: SPEC, attachmentId: 'att-change' }]
+    const inbox = google.boxes[MARISOL]!.mails
+    inbox.push(sent)
+    const reply = (id: string, minutes: number) => mail(id, 't-change', at(minutes),
+      { From: DALE, Subject: 'Re: JP1077 Elm Court change', 'Message-ID': `<${id}@ridgeway.example>` }, 'Thanks.')
+    const expectUnfiled = () => {
+      expect(db.rows('email_tag_threads')).toEqual([])
+      expect(lines()).toEqual([])
+      expect(rpcs('email_write_line')).toHaveLength(0)
+      expect(db.rows('message_attachments')).toEqual([])
+      expect(Object.keys(db.files)).toEqual([])
+    }
+    expect((await cron({ action: 'follow' })).status).toBe(200)
+    expectUnfiled()
+    expect(marisol().my_mail_sent_read_at).toBe(sent.at)
+    inbox.push(reply('g-before', 10))
+    expect((await cron({ action: 'follow' })).status).toBe(200)
+    expectUnfiled()
+
+    // Only the user's choice should establish a follow, including the original attachment.
+    const saved = await post('marisol-jwt', { action: 'tag', threadId: 't-change', job: { kind: 'pipeline', id: ELM } })
+    expect(saved.body).toMatchObject({ ok: true, lines: 2, files: 1, jobKey: `pipeline:${ELM}` })
+    expect(db.rows('email_tag_threads')).toEqual([expect.objectContaining({ jobs_ledger_id: ELM, placed_by_app: false })])
+    inbox.push(reply('g-after', 5))
+    expect((await cron({ action: 'follow' })).body).toMatchObject({ lines: 1, failed: 0 })
+    expect(lines().filter(l => l.channel === 'email').map(l => l.jobs_ledger_id)).toEqual([ELM, ELM, ELM])
+    expect(gmailChanges()).toEqual([])
+  })
+
+  it('keeps a direct single open job even when customers share a billing domain', async () => {
+    db.rows('customers').find(c => c.id === 'cust-harbor')!.billing_email = 'payments@ridgeway.example'
+    marisol().my_mail_sent_read_at = '2026-11-01T00:00:00.000Z'
+    google.boxes[MARISOL]!.mails = [sentMail('g-direct', 't-direct', '2026-11-02T10:00:00.000Z', DALE, 'Walk', 'See you there.')]
+    await cron({ action: 'follow' })
+    expect(placedLines().map(l => l.jobs_ledger_id)).toEqual([HARBOR])
+  })
+
   it('lands nowhere a mail to nobody the app knows, a note to self, and a mail whose party has two open jobs; the cursor still moves', async () => {
     marisol().my_mail_sent_read_at = '2026-11-01T00:00:00.000Z'
     // Kim, at an open mail service (so the domain step never runs), on two open jobs with no star: step 3 names none.

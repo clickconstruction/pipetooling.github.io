@@ -551,7 +551,7 @@ export interface MyMailPageFacts {
  * One row's facts for `guessJob`, from what its page read. The other party's contact is the one their address is on,
  * when it is on one alone: two contacts on one address say nothing about which. Its jobs are the subject's `mine` (the
  * bids@ reader's `jobFor` reads the sender's own jobs the same way) and the party's jobs, each with its star and whether
- * it is open. Each customer on the party's domain gives its one open Pipeline job; a customer with two gives none.
+ * it is open. A domain contributes a job only if it identifies one customer with exactly one open Pipeline job.
  */
 export function myMailGuessFacts(row: Pick<MyMailRow, 'who'>, page: MyMailPageFacts, taggedJob: MyMailJobChip | null = null): MyMailGuessFacts {
   const address = myMailAddressKey(row.who.address)
@@ -563,11 +563,13 @@ export function myMailGuessFacts(row: Pick<MyMailRow, 'who'>, page: MyMailPageFa
     const chip = page.chips[t.key]
     return chip ? [{ chip, star: t.star, open: page.open[t.key] === true }] : []
   })
-  const domainJobs = (page.domainCustomers[domainOf(address)] ?? []).flatMap((c) => {
-    const keys = page.customerOpenJobs[c.customerId] ?? []
-    const chip = keys.length === 1 ? page.chips[keys[0]!] : undefined
-    return chip ? [{ chip, customer: c.name }] : []
-  })
+  // domainCustomers already deduplicates by customer ID. Check identity before job counts:
+  // a shared billing domain stays ambiguous even if only one company has a single open job.
+  const customers = page.domainCustomers[domainOf(address)] ?? []
+  const customer = customers.length === 1 ? customers[0] : undefined
+  const keys = customer ? page.customerOpenJobs[customer.customerId] ?? [] : []
+  const chip = keys.length === 1 ? page.chips[keys[0]!] : undefined
+  const domainJobs = customer && chip ? [{ chip, customer: customer.name }] : []
   return { subjectJobs: page.jobs.map((j) => ({ ...j, mine: mine.has(j.key) })), partyJobs, domainJobs, taggedJob }
 }
 
@@ -1340,12 +1342,13 @@ export function sentSince(email: Pick<EmailIn, 'at'>, since: string): boolean {
 }
 
 /**
- * The job a sent mail lands on, by the guess's steps 3 and 4 alone (`guessJob` with no subject jobs): the party's
- * address on exactly one open job (a starred one first), or its domain one customer's with exactly one open job. The
- * subject is never read for the Sent side: a number in a subject is a person's hint to the tab, not a fact to act on.
+ * Automatic filing needs one open job. Stars and subject matches are suggestions for manual review.
+ * Only try the company domain when the person has no open jobs, never to break a tie.
  */
 export function sentPlacement(party: MyMailParty, facts: MyMailGuessFacts): MyMailGuess | null {
-  return guessJob({ subject: MY_MAIL_NO_SUBJECT, who: party }, { ...facts, subjectJobs: [], taggedJob: null })
+  const partyJobs = facts.partyJobs.filter(job => job.open)
+  if (new Set(partyJobs.map(job => job.chip.key)).size > 1) return null
+  return guessJob({ subject: MY_MAIL_NO_SUBJECT, who: party }, { ...facts, partyJobs, subjectJobs: [], taggedJob: null })
 }
 
 /** The grey line's words when the app placed a sent mail: who wrote to whom, where it went, why, and that later mail follows. */

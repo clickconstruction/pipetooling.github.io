@@ -479,6 +479,21 @@ describe('the facts a page’s guesses read', () => {
     expect(guessJob(ana, myMailGuessFacts(ana, two))).toBeNull()
   })
 
+  it('does not suggest or auto-file for the last customer left after filtering open jobs', () => {
+    const ana = row('a', { who: { name: 'Ana Ruiz', address: 'ana@ridgeway.example' } })
+    const companies = [{ customerId: 'first', name: 'Builders' }, { customerId: 'second', name: 'Builders' }]
+    for (const first of [[], [`pipeline:${ELM}`], [`pipeline:${ELM}`, 'pipeline:other']]) {
+      for (const customers of [companies, [...companies].reverse()]) {
+        const facts = myMailGuessFacts(ana, page({
+          domainCustomers: { 'ridgeway.example': customers },
+          customerOpenJobs: { first, second: [`pipeline:${HARBOR}`] },
+        }))
+        expect(guessJob(ana, facts)).toBeNull()
+        expect(sentPlacement(ana.who, facts)).toBeNull()
+      }
+    }
+  })
+
   it('fills a row with its tag, its line and its guess, and draws no guess on a tagged row', () => {
     const line = { id: 'm-1', bid_id: null, project_id: null, jobs_ledger_id: ELM }
     expect(filledRow(row('a'), { tagged: elmChip, line, guess: { ...elmChip, why: 'x' } })).toMatchObject({ tagged: { ...elmChip, messageId: 'm-1' }, inMessages: { messageId: 'm-1', jobKey: `pipeline:${ELM}` }, guess: null })
@@ -552,6 +567,14 @@ describe('the Sent side with no press (punch list #263 PR B)', () => {
     expect(sentPlacement(dale, facts)).toEqual({ ...harbor, why: 'Dale Okafor is on this job' })
     expect(sentPlacement(dale, { ...facts, partyJobs: [] })).toEqual({ ...mill, why: 'ridgeway.example is Ridgeway Builders' })
     expect(sentPlacement(dale, { ...facts, partyJobs: [{ chip: harbor, star: false, open: true }, { chip: mill, star: false, open: true }], domainJobs: [] })).toBeNull()
+    const starred = { chip: harbor, star: true, open: true }
+    const other = { chip: mill, star: false, open: true }
+    // Neither a star nor a unique domain match can resolve two open jobs.
+    for (const partyJobs of [[starred, other], [other, starred], [{ ...starred, star: false }, other]]) {
+      expect(sentPlacement(dale, { ...facts, partyJobs })).toBeNull()
+    }
+    expect(sentPlacement(dale, { ...facts, partyJobs: [{ ...starred, open: false }, other] })?.key).toBe(mill.key)
+    expect(sentPlacement(dale, { ...facts, partyJobs: [{ ...starred, open: false }], domainJobs: [] })).toBeNull()
     // The subject's job alone never places a sent mail.
     expect(sentPlacement(dale, { ...facts, partyJobs: [], domainJobs: [] })).toBeNull()
   })
